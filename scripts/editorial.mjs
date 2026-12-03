@@ -154,6 +154,7 @@ switch (comando) {
     const { data, error } = await supabase.rpc('editorial_save_draft', {
       p_id: id, p_slug: g.slug, p_title: g.title, p_summary: g.summary, p_content: content,
       p_category_slug: g.category ?? null, p_sources: g.sources, p_topic: g.topic ?? null,
+      p_content_kind: g.tipo ?? 'legal',
     });
     if (error) fallar(error);
     console.log(`Borrador guardado: ${data}`);

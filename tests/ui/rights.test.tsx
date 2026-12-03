@@ -1,5 +1,6 @@
-// Índice de guías: agrupado por temas editoriales, con reformas primero.
-import { render, screen } from '@testing-library/react';
+// Índice de guías: orden, filtros y agrupación editorial.
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -17,6 +18,12 @@ vi.mock('../../src/lib/api', () => ({
     guia('reforma-laboral-ley-2466-que-cambio', 'Reforma laboral de 2025', 'contrato-condiciones'),
     guia('jornada-horas-extra-y-recargos', 'Jornada máxima', 'jornadas-descansos'),
   ]),
+  listPublicGuideOrder: () => Promise.resolve([
+    { resource_id: 'prima-de-servicios', published_at: '2026-10-29T18:00:00Z', views: 30 },
+    { resource_id: 'sindicatos-asociacion-y-huelga', published_at: '2026-11-07T18:00:00Z', views: 7 },
+    { resource_id: 'reforma-laboral-ley-2466-que-cambio', published_at: '2026-11-01T18:00:00Z', views: 30 },
+    { resource_id: 'jornada-horas-extra-y-recargos', published_at: null, views: 2 },
+  ]),
   listCategories: () => Promise.resolve([]),
   getLegalResource: () => Promise.resolve(null),
   registerGuideView: () => Promise.resolve(),
@@ -26,11 +33,35 @@ import Rights from '../../src/pages/Rights';
 
 describe('índice de guías', () => {
   it('agrupa por temas editoriales con reformas primero y salario después de colectivos', async () => {
-    render(<MemoryRouter initialEntries={['/derechos']}><Rights /></MemoryRouter>);
+    render(<MemoryRouter initialEntries={['/derechos?orden=temas']}><Rights /></MemoryRouter>);
     await screen.findByRole('heading', { name: 'Reformas y novedades' });
     const h = screen.getAllByRole('heading', { level: 2 }).map((e) => e.textContent);
     const temas = h.filter((t) => ['Reformas y novedades', 'Jornada y descanso', 'Sindicatos y derechos colectivos', 'Salario y prestaciones'].includes(t ?? ''));
     expect(temas).toEqual(['Reformas y novedades', 'Jornada y descanso', 'Sindicatos y derechos colectivos', 'Salario y prestaciones']);
+  });
+
+  it('muestra lo más reciente por fecha de publicación y ordena por vistas al elegir Más leídas', async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter initialEntries={['/derechos']}><Rights /></MemoryRouter>);
+    await screen.findByText('Publicada el 7 de noviembre de 2026');
+    const selector = screen.getByRole('combobox', { name: 'Ordenar por' });
+    const first = () => within(document.querySelector('ol')!).getAllByRole('link')[0];
+    expect(selector).toHaveValue('recientes');
+    expect(first()).toHaveTextContent('Sindicatos y huelga');
+    await user.selectOptions(selector, 'leidas');
+    expect(first()).toHaveTextContent('Reforma laboral de 2025');
+    expect(first()).toHaveTextContent('30 vistas');
+    expect(within(document.querySelector('ol')!).getAllByRole('link')[1]).toHaveTextContent('Prima de servicios');
+  });
+
+  it('mantiene el filtro por tema cuando cambia el orden', async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter initialEntries={['/derechos?tema=jornadas-descansos']}><Rights /></MemoryRouter>);
+    const selector = await screen.findByRole('combobox', { name: 'Ordenar por' });
+    await user.selectOptions(selector, 'leidas');
+    expect(await screen.findByText('2 vistas')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Jornada y descanso' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByText('Prima de servicios')).not.toBeInTheDocument();
   });
 
   it('los enlaces antiguos con la categoría filtran por el tema equivalente', async () => {

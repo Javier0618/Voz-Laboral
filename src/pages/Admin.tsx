@@ -9,7 +9,7 @@ import {
   type ClaimRow, type QueueItem,
   createGuide, deleteGuide, guideViews, listGuides, setGuideStatus, type GuideRow, type GuideStatus,
 } from '../lib/adminApi';
-import { listCategories, type ExperienceStatus } from '../lib/api';
+import { listCategories, type ExperienceStatus, type GuideContentKind } from '../lib/api';
 import { formatDate, formatPeriod, plural, relationshipLabel, todayLocal } from '../lib/format';
 import { MESES_REVISION, necesitaRevision } from '../lib/guide';
 import { normalizeText } from '../lib/schemas';
@@ -638,8 +638,7 @@ function Guides() {
       <NewGuideDialog open={creating} onClose={() => setCreating(false)} />
       {data && <ReviewNotice guides={data} />}
       <Alert tone="warning" title="Publica solo guías revisadas">
-        Cada guía debe revisarla un abogado contra su fuente oficial antes de publicarse. Al publicar se registra la fecha de hoy como
-        fecha de verificación.
+        Una guía jurídica requiere revisión de un abogado contra la fuente oficial. Para un post informativo, contrasta sus afirmaciones con las referencias citadas antes de publicarlo.
       </Alert>
       <div className="mt-6">
         {loading ? <Loading /> : error ? <ErrorState error={error} onRetry={reload} /> : !data?.length ? (
@@ -655,7 +654,7 @@ function Guides() {
 /** Fase 3.3: cuántas guías publicadas llevan más de 6 meses sin verificarse. */
 function ReviewNotice({ guides }: { guides: GuideRow[] }) {
   const hoy = todayLocal();
-  const pendientes = guides.filter((g) => necesitaRevision(g.status, g.last_verified_at, hoy));
+  const pendientes = guides.filter((g) => g.content_kind !== 'informativa' && necesitaRevision(g.status, g.last_verified_at, hoy));
   if (!pendientes.length) return null;
   return (
     <div className="mb-4">
@@ -669,6 +668,7 @@ function ReviewNotice({ guides }: { guides: GuideRow[] }) {
 
 function GuideRowItem({ guide: g, onDone }: { guide: GuideRow; onDone: () => void }) {
   const { session } = useAuth();
+  const isInformative = g.content_kind === 'informativa';
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [verifying, setVerifying] = useState(false);
@@ -680,7 +680,7 @@ function GuideRowItem({ guide: g, onDone }: { guide: GuideRow; onDone: () => voi
     setBusy(true);
     setError(null);
     try {
-      await setGuideStatus(g.id, status, session.user.id);
+      await setGuideStatus(g.id, status, session.user.id, g.content_kind);
       setConfirming(false);
       onDone();
     } catch (err) {
@@ -696,8 +696,9 @@ function GuideRowItem({ guide: g, onDone }: { guide: GuideRow; onDone: () => voi
         <span className="rounded-[3px] border border-line px-2 py-0.5 text-xs font-semibold text-ink">{guideStatusLabel[g.status]}</span>
         <span>{g.legal_resource_sources.length} {g.legal_resource_sources.length === 1 ? 'fuente' : 'fuentes'}</span>
         {g.status === 'publicado' && <span>{plural(guideViews(g.legal_resource_stats).views, 'visita', 'visitas')}</span>}
-        {g.last_verified_at && <span>Verificada el {formatDate(g.last_verified_at)}</span>}
-        {necesitaRevision(g.status, g.last_verified_at, todayLocal()) && (
+        {isInformative && <span>Post informativo</span>}
+        {!isInformative && g.last_verified_at && <span>Verificada el {formatDate(g.last_verified_at)}</span>}
+        {!isInformative && necesitaRevision(g.status, g.last_verified_at, todayLocal()) && (
           <span className="rounded-[3px] border border-amber/40 bg-amber-tint px-2 py-0.5 text-xs font-semibold text-amber">
             Revisar: verificada hace más de {MESES_REVISION} meses
           </span>
@@ -710,9 +711,9 @@ function GuideRowItem({ guide: g, onDone }: { guide: GuideRow; onDone: () => voi
       {error && <div className="mt-3"><Alert tone="error">{error}</Alert></div>}
       <div className="mt-4 flex flex-wrap gap-3">
         <Link to={`/moderacion/guias/${g.id}`} className="btn-primary">Abrir y editar</Link>
-        {g.status !== 'publicado' && <button type="button" className="btn-secondary" disabled={busy} onClick={() => setConfirming(true)}>Publicar guía</button>}
+        {g.status !== 'publicado' && <button type="button" className="btn-secondary" disabled={busy} onClick={() => setConfirming(true)}>{isInformative ? 'Publicar post' : 'Publicar guía'}</button>}
         {g.status === 'publicado' && <Link to={`/derechos/${g.slug}/`} className="btn-secondary">Ver publicada</Link>}
-        {g.status === 'publicado' && <button type="button" className="btn-secondary" disabled={busy} onClick={() => setVerifying(true)}>Marcar como verificada hoy</button>}
+        {!isInformative && g.status === 'publicado' && <button type="button" className="btn-secondary" disabled={busy} onClick={() => setVerifying(true)}>Marcar como verificada hoy</button>}
         {g.status === 'publicado' && <button type="button" className="btn-secondary" disabled={busy} onClick={() => change('pendiente_verificacion')}>Retirar para revisar</button>}
         {g.status !== 'archivado' && <button type="button" className="btn-secondary" disabled={busy} onClick={() => change('archivado')}>Archivar</button>}
         <button type="button" className="btn-danger" disabled={busy} onClick={() => setDeleting(true)}>Borrar</button>
@@ -733,14 +734,15 @@ function GuideRowItem({ guide: g, onDone }: { guide: GuideRow; onDone: () => voi
       <ConfirmDialog
         open={confirming}
         onClose={() => setConfirming(false)}
-        title="¿Publicar esta guía?"
-        confirmLabel="Publicar guía"
+        title={isInformative ? "¿Publicar este post?" : "¿Publicar esta guía?"}
+        confirmLabel={isInformative ? "Publicar post" : "Publicar guía"}
         tone="primary"
         busy={busy}
         onConfirm={() => change('publicado')}
       >
-        Confirma que un abogado revisó el contenido contra las fuentes oficiales citadas. La guía será visible para cualquier persona en Tus
-        derechos.
+        {isInformative ? 'Confirma que contrastaste las cifras y afirmaciones con las referencias citadas.'
+          : 'Confirma que un abogado revisó el contenido contra las fuentes oficiales citadas.'}{' '}
+        El contenido será visible para cualquier persona en Guías.
       </ConfirmDialog>
     </li>
   );
@@ -786,7 +788,7 @@ export function DeleteGuideDialog({ guide: g, open, onClose, onDone }: { guide: 
 function NewGuideDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const navigate = useNavigate();
   const categories = useAsync(() => (open ? listCategories() : Promise.resolve([])), [open]);
-  const [form, setForm] = useState({ title: '', summary: '', category_slug: '' });
+  const [form, setForm] = useState({ title: '', summary: '', category_slug: '', content_kind: 'legal' as GuideContentKind });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -803,7 +805,7 @@ function NewGuideDialog({ open, onClose }: { open: boolean; onClose: () => void 
     setBusy(true);
     setError(null);
     try {
-      const id = await createGuide({ title: form.title.trim(), summary: form.summary.trim(), category_slug: form.category_slug || null }, slug);
+      const id = await createGuide({ title: form.title.trim(), summary: form.summary.trim(), category_slug: form.category_slug || null, content_kind: form.content_kind }, slug);
       navigate(`/moderacion/guias/${id}`);
     } catch (err) {
       setError((err as AppError).message);
@@ -821,6 +823,15 @@ function NewGuideDialog({ open, onClose }: { open: boolean; onClose: () => void 
         </Field>
         <Field label="Resumen" error={errors.summary} hint="Una o dos frases que aparecen en el listado de guías.">
           {(p) => <textarea {...p} className="input min-h-[88px]" maxLength={400} value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} />}
+        </Field>
+        <Field label="Tipo de publicación">
+          {(p) => (
+            <select {...p} className="input" value={form.content_kind}
+              onChange={(e) => setForm({ ...form, content_kind: e.target.value as GuideContentKind })}>
+              <option value="legal">Guía jurídica</option>
+              <option value="informativa">Post informativo</option>
+            </select>
+          )}
         </Field>
         <Field label="Categoría" optional>
           {(p) => (

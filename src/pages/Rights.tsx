@@ -1,6 +1,6 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useEffect, useMemo } from 'react';
-import { getLegalResource, listCategories, listLegalResources, registerGuideView, type Category, type LegalResource } from '../lib/api';
+import { getLegalResource, listCategories, listLegalResources, listPublicGuideOrder, registerGuideView, type Category, type LegalResource, type PublicGuideOrder } from '../lib/api';
 import { formatDate, todayLocal } from '../lib/format';
 import { guideOutline, plainText, readingMinutes } from '../lib/guide';
 import { setPageMeta } from '../lib/meta';
@@ -19,6 +19,14 @@ import { ConfigNotice, EmptyState, ErrorState, Loading, notConfigured, PageHeade
 const disclaimer =
   'Información general. No es asesoría jurídica ni una decisión sobre un caso particular. Para tu situación concreta, consulta al Ministerio del Trabajo, a un inspector de trabajo o a un profesional del derecho.';
 
+type GuideOrder = 'recientes' | 'leidas' | 'temas';
+
+const GUIDE_ORDERS: { value: GuideOrder; label: string }[] = [
+  { value: 'recientes', label: 'Más recientes' },
+  { value: 'leidas', label: 'Más leídas' },
+  { value: 'temas', label: 'Por tema' },
+];
+
 const HELP_SLUG_PREFIX = 'a-donde-acudir';
 
 const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -31,7 +39,7 @@ function GuideMeta({ guide, className = '' }: { guide: LegalResource; className?
   return (
     <p className={`flex flex-wrap gap-x-3 gap-y-1 text-sm text-slate ${className}`}>
       <span>Lectura de {readingMinutes(guide.content)} min</span>
-      {guide.last_verified_at && (
+      {guide.content_kind !== 'informativa' && guide.last_verified_at && (
         <>
           <span aria-hidden="true">·</span>
           <span>Verificada el {formatDate(guide.last_verified_at)}</span>
@@ -68,9 +76,12 @@ function HelpAside({ guides }: { guides: LegalResource[] }) {
 
 export default function Rights() {
   const resources = useAsync(() => (notConfigured ? Promise.resolve([]) : listLegalResources()), []);
+  const guideOrder = useAsync(() => (notConfigured ? Promise.resolve([]) : listPublicGuideOrder()), []);
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
   const topic = resolverTema(params.get('tema') ?? '')?.slug ?? '';
+  const requestedOrder = params.get('orden');
+  const order: GuideOrder = requestedOrder === 'leidas' || requestedOrder === 'temas' ? requestedOrder : 'recientes';
 
   useEffect(() => {
     setPageMeta({
@@ -83,15 +94,20 @@ export default function Rights() {
     return () => setPageMeta(null);
   }, []);
 
-  const setFilter = (next: { q?: string; tema?: string }) => {
-    const merged = { q: query, tema: topic, ...next };
+  const setFilter = (next: { q?: string; tema?: string; orden?: GuideOrder }) => {
+    const merged = { q: query, tema: topic, orden: order, ...next };
     const out = new URLSearchParams();
     if (merged.q) out.set('q', merged.q);
     if (merged.tema) out.set('tema', merged.tema);
+    if (merged.orden !== 'recientes') out.set('orden', merged.orden);
     setParams(out, { replace: true });
   };
 
   const guides = resources.data ?? [];
+  const rankings = useMemo(
+    () => new Map((guideOrder.data ?? []).map((item) => [item.resource_id, item])),
+    [guideOrder.data],
+  );
   const topics = useMemo(() => {
     const used = new Map(guides.map((g) => { const t = temaDeGuia(g); return [t.slug, t] as const; }));
     return [...used.values()].sort((a, b) => ordenTema(a.slug) - ordenTema(b.slug));
@@ -99,18 +115,26 @@ export default function Rights() {
 
   const visible = useMemo(() => {
     const q = normalize(query.trim());
+    const publicationTime = (guide: LegalResource) => {
+      const date = rankings.get(guide.id)?.published_at;
+      return date ? Date.parse(date) : 0;
+    };
     return guides.filter((g) => {
       if (topic && temaDeGuia(g).slug !== topic) return false;
       if (!q) return true;
       return normalize(`${g.title} ${g.summary} ${plainText(g.content)}`).includes(q);
+    }).sort((a, b) => {
+      const viewsDifference = order === 'leidas'
+        ? (rankings.get(b.id)?.views ?? 0) - (rankings.get(a.id)?.views ?? 0) : 0;
+      return viewsDifference || publicationTime(b) - publicationTime(a) || a.title.localeCompare(b.title, 'es-CO');
     });
-  }, [guides, query, topic]);
+  }, [guides, order, query, rankings, topic]);
 
   return (
     <div className="page py-10">
       <PageHeader title="Guías laborales">
         Todo lo que cambia en el trabajo en Colombia, explicado con claridad: reformas laborales, contratos y nuevas formas de trabajar,
-        jornada, salud, acoso, sindicatos, salario y a dónde acudir. Cada guía cita su fuente oficial y la fecha en que se verificó. Son
+        jornada, salud, acoso, sindicatos, salario y a dónde acudir. Las guías jurídicas citan las fuentes oficiales; los posts informativos enlazan sus referencias. Son
         orientativas: no sustituyen al Ministerio del Trabajo ni a un abogado.
       </PageHeader>
 
@@ -163,9 +187,21 @@ export default function Rights() {
               )}
             </form>
 
-            {!query && !topic && <FeaturedGuides guides={guides} />}
+            <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <label htmlFor="orden-guias" className="font-semibold text-ink">Ordenar por</label>
+              <select
+                id="orden-guias"
+                className="input w-full sm:w-auto"
+                value={order}
+                onChange={(e) => setFilter({ orden: e.target.value as GuideOrder })}
+              >
+                {GUIDE_ORDERS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </div>
 
-            <p className="mt-8 text-sm text-slate" aria-live="polite">
+            {order === 'temas' && !query && !topic && <FeaturedGuides guides={guides} />}
+
+            <p className="mt-5 text-sm text-slate" aria-live="polite">
               {visible.length === guides.length
                 ? `${guides.length} ${guides.length === 1 ? 'guía publicada' : 'guías publicadas'}`
                 : `${visible.length} de ${guides.length} guías`}
@@ -180,10 +216,20 @@ export default function Rights() {
                   Prueba con otra palabra o quita el filtro de tema.
                 </EmptyState>
               </div>
-            ) : topic || query ? (
-              <GuideList guides={visible} all={guides} />
-            ) : (
+            ) : order === 'temas' && !topic && !query ? (
               <GuidesByTopic guides={visible} />
+            ) : guideOrder.loading ? (
+              <Loading />
+            ) : (
+              <>
+                {guideOrder.error && order !== 'temas' && (
+                  <p role="status" className="mt-3 text-sm text-slate">
+                    No pudimos cargar las fechas y visitas. Por ahora te mostramos los resultados por título.{' '}
+                    <button type="button" className="font-semibold underline" onClick={guideOrder.reload}>Reintentar</button>
+                  </p>
+                )}
+                <GuideList guides={visible} rankings={rankings} showViews={order === 'leidas' && !guideOrder.error} />
+              </>
             )}
           </div>
           <HelpAside guides={guides} />
@@ -207,7 +253,7 @@ function FeaturedGuides({ guides }: { guides: LegalResource[] }) {
             <Link to={`/derechos/${g.slug}/`} className="group flex h-full flex-col rounded-lg border border-line bg-paper p-4 transition-colors hover:border-slate">
               <span className="font-serif text-lg leading-snug text-ink group-hover:underline group-hover:decoration-teal/60">{g.title}</span>
               <span className="mt-1 line-clamp-2 text-sm text-slate">{g.summary}</span>
-              {g.last_verified_at && (
+              {g.content_kind !== 'informativa' && g.last_verified_at && (
                 <span className="mt-auto pt-3 text-xs font-medium text-slate">Verificada el {formatDate(g.last_verified_at)}</span>
               )}
             </Link>
@@ -218,15 +264,20 @@ function FeaturedGuides({ guides }: { guides: LegalResource[] }) {
   );
 }
 
-function GuideList({ guides, all }: { guides: LegalResource[]; all: LegalResource[] }) {
+function GuideList({ guides, rankings, showViews }: {
+  guides: LegalResource[];
+  rankings: ReadonlyMap<string, PublicGuideOrder>;
+  showViews: boolean;
+}) {
+  const viewFormat = new Intl.NumberFormat('es-CO');
   return (
     <ol className="mt-3 border-t border-ink/80">
-      {guides.map((g) => (
+      {guides.map((g, index) => (
         <li key={g.id} className="border-b border-line">
           <Link to={`/derechos/${g.slug}/`}
             className={`group grid gap-x-6 py-6 sm:grid-cols-[3.5rem_minmax(0,1fr)] ${g.cover_url ? 'md:grid-cols-[3.5rem_minmax(0,1fr)_11rem]' : ''}`}>
             <span aria-hidden="true" className="hidden font-serif text-3xl leading-none text-teal/70 sm:block">
-              {String(all.indexOf(g) + 1).padStart(2, '0')}
+              {String(index + 1).padStart(2, '0')}
             </span>
             <GuideCover guide={g} className="mb-4 rounded sm:col-start-2 md:order-last md:col-start-3 md:mb-0 md:self-start" />
             <span className="sm:col-start-2 md:row-start-1">
@@ -236,6 +287,14 @@ function GuideList({ guides, all }: { guides: LegalResource[]; all: LegalResourc
               </span>
               <span className="mt-2 block max-w-prose text-slate">{g.summary}</span>
               <GuideMeta guide={g} className="mt-3" />
+              <span className="mt-1 flex flex-wrap gap-x-3 text-sm text-slate">
+                {rankings.get(g.id)?.published_at && <span>Publicada el {formatDate(rankings.get(g.id)?.published_at)}</span>}
+                {showViews && (
+                  <span>
+                    {viewFormat.format(rankings.get(g.id)?.views ?? 0)} {(rankings.get(g.id)?.views ?? 0) === 1 ? 'vista' : 'vistas'}
+                  </span>
+                )}
+              </span>
             </span>
           </Link>
         </li>
@@ -322,7 +381,7 @@ export function RightsArticle() {
           headline: data.title,
           description: data.summary,
           dateModified: data.updated_at,
-          // last_verified_at es la revisión jurídica, no la publicación.
+          datePublished: data.published_at || undefined,
           inLanguage: 'es-CO',
           mainEntityOfPage: pageUrl,
           image: data.cover_url ? [publicGuideImageUrl(data.cover_url)] : undefined,
@@ -397,7 +456,13 @@ export function RightsArticle() {
               <dt className="text-slate">Lectura</dt>
               <dd className="mt-0.5 font-semibold">{readingMinutes(data.content)} min</dd>
             </div>
-            {data.last_verified_at && (
+            {data.published_at && (
+              <div>
+                <dt className="text-slate">Publicación</dt>
+                <dd className="mt-0.5 font-semibold">{formatDate(data.published_at)}</dd>
+              </div>
+            )}
+            {data.content_kind !== 'informativa' && data.last_verified_at && (
               <div>
                 <dt className="text-slate">Verificada contra la fuente oficial</dt>
                 <dd className="mt-0.5 font-semibold">{formatDate(data.last_verified_at)}</dd>
@@ -422,7 +487,7 @@ export function RightsArticle() {
 
           {sources.length > 0 && (
             <section className="mt-14 max-w-prose border-t border-ink/80 pt-8" aria-labelledby="fuentes">
-              <h2 id="fuentes" className="scroll-mt-6 text-2xl">Fuentes oficiales</h2>
+              <h2 id="fuentes" className="scroll-mt-6 text-2xl">{data.content_kind === 'informativa' ? 'Fuentes y referencias' : 'Fuentes oficiales'}</h2>
               <ol className="mt-5 space-y-4">
                 {sources.map((s, i) => (
                   <li key={s.id} className="grid grid-cols-[2rem_minmax(0,1fr)] gap-2">
@@ -440,7 +505,9 @@ export function RightsArticle() {
             </section>
           )}
 
-          <p className="mt-10 max-w-prose rounded border-l-4 border-navy/30 bg-mist px-4 py-3 text-sm leading-6">{data.disclaimer}</p>
+          {data.content_kind !== 'informativa' && (
+            <p className="mt-10 max-w-prose rounded border-l-4 border-navy/30 bg-mist px-4 py-3 text-sm leading-6">{data.disclaimer}</p>
+          )}
 
           <RelatedExperiences category={data.category_slug} topicName={topicName} />
 

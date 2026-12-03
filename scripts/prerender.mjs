@@ -113,7 +113,10 @@ function fecha(iso) {
 /** Fechas de verificación y actualización: las mismas que React muestra en la ficha de la guía. */
 function fechasGuia(g) {
   const partes = [];
-  if (g.last_verified_at && fecha(g.last_verified_at)) {
+  if (g.published_at && fecha(g.published_at)) {
+    partes.push('Publicación: <time datetime="' + attr(g.published_at) + '">' + text(fecha(g.published_at)) + '</time>');
+  }
+  if (g.content_kind !== 'informativa' && g.last_verified_at && fecha(g.last_verified_at)) {
     partes.push('Verificada contra la fuente oficial: <time datetime="' + attr(String(g.last_verified_at).slice(0, 10)) + '">' + text(fecha(g.last_verified_at)) + '</time>');
   }
   if (g.updated_at && fecha(g.updated_at)) {
@@ -133,7 +136,7 @@ function initialArticle(g) {
 
 /**
  * @param {string} template HTML de dist/index.html
- * @param {{slug:string,title:string,summary:string,content?:string,cover_url?:string|null,cover_alt?:string|null,updated_at?:string,last_verified_at?:string|null}} g
+ * @param {{slug:string,title:string,summary:string,content?:string,cover_url?:string|null,cover_alt?:string|null,updated_at?:string,last_verified_at?:string|null,published_at?:string|null,content_kind?:string}} g
  * @param {string} site p. ej. https://tuvozlaboral.com
  */
 export function htmlDeGuia(template, g, site) {
@@ -170,8 +173,7 @@ export function htmlDeGuia(template, g, site) {
         inLanguage: 'es-CO',
         mainEntityOfPage: url,
         image: [imagen],
-        // La fecha de verificación jurídica no es la de publicación.
-        // Omitimos datePublished hasta contar con una fecha editorial fiable.
+        ...(g.published_at ? { datePublished: g.published_at } : {}),
         ...(g.updated_at ? { dateModified: g.updated_at } : {}),
         author: { '@type': 'Organization', name: MARCA },
         publisher: { '@type': 'Organization', name: MARCA },

@@ -7,7 +7,7 @@ import {
   addGuideSource, deleteGuideSource, getGuide, guideViews, setGuideCover, setGuideStatus, updateGuide, uploadGuideImage,
   type GuideDetail, type GuideStatus,
 } from '../lib/adminApi';
-import { listCategories } from '../lib/api';
+import { listCategories, type GuideContentKind } from '../lib/api';
 import { TEMAS_GUIAS } from '../lib/temasGuias';
 import { prepareCoverImage } from '../lib/image';
 import { formatDate, todayLocal } from '../lib/format';
@@ -38,7 +38,7 @@ export default function GuideEditor() {
 function Editor({ guide: g, onSaved }: { guide: GuideDetail; onSaved: () => void }) {
   const { session } = useAuth();
   const categories = useAsync(() => listCategories(), []);
-  const [form, setForm] = useState({ title: g.title, summary: g.summary, content: g.content, category_slug: g.category_slug ?? '', topic: g.topic ?? '' });
+  const [form, setForm] = useState({ title: g.title, summary: g.summary, content: g.content, category_slug: g.category_slug ?? '', topic: g.topic ?? '', content_kind: g.content_kind ?? 'legal' as GuideContentKind });
   const [view, setView] = useState<'editar' | 'vista'>('editar');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +48,10 @@ function Editor({ guide: g, onSaved }: { guide: GuideDetail; onSaved: () => void
   const [imageOpen, setImageOpen] = useState(false);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const caret = useRef<number | null>(null);
-  const dirty = form.title !== g.title || form.summary !== g.summary || form.content !== g.content || form.category_slug !== (g.category_slug ?? '') || form.topic !== (g.topic ?? '');
+  const savedKind = g.content_kind ?? 'legal';
+  const isInformative = form.content_kind === 'informativa';
+  const kindChanged = form.content_kind !== savedKind;
+  const dirty = kindChanged || form.title !== g.title || form.summary !== g.summary || form.content !== g.content || form.category_slug !== (g.category_slug ?? '') || form.topic !== (g.topic ?? '');
   const { views, lastViewAt } = guideViews(g.legal_resource_stats);
 
   useEffect(() => {
@@ -76,7 +79,9 @@ function Editor({ guide: g, onSaved }: { guide: GuideDetail; onSaved: () => void
     setError(null);
     setNotice(null);
     try {
-      await updateGuide(g.id, { title: form.title.trim(), summary: form.summary.trim(), content: form.content.trim(), category_slug: form.category_slug || null, topic: form.topic });
+      await updateGuide(g.id, { title: form.title.trim(), summary: form.summary.trim(), content: form.content.trim(), category_slug: form.category_slug || null, topic: form.topic,
+        ...(kindChanged ? { content_kind: form.content_kind, last_verified_at: null, verified_by: null, editorial_reviewed_at: null } : {}),
+      });
       return true;
     } catch (err) {
       setError((err as AppError).message);
@@ -92,7 +97,7 @@ function Editor({ guide: g, onSaved }: { guide: GuideDetail; onSaved: () => void
     setBusy(true);
     setError(null);
     try {
-      await setGuideStatus(g.id, status, session.user.id);
+      await setGuideStatus(g.id, status, session.user.id, form.content_kind);
       setPublishing(false);
       onSaved();
     } catch (err) {
@@ -119,7 +124,7 @@ function Editor({ guide: g, onSaved }: { guide: GuideDetail; onSaved: () => void
           <h1 className="text-3xl font-bold sm:text-4xl">{form.title || 'Guía sin título'}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate">
             <span className="rounded-[3px] border border-line px-2 py-0.5 text-xs font-semibold text-ink">{statusLabel[g.status]}</span>
-            {g.last_verified_at && <span>Verificada el {formatDate(g.last_verified_at)}</span>}
+            {savedKind === 'legal' && g.last_verified_at && <span>Verificada el {formatDate(g.last_verified_at)}</span>}
             <span>Actualizada el {formatDate(g.updated_at)}</span>
           </div>
         </div>
@@ -138,6 +143,15 @@ function Editor({ guide: g, onSaved }: { guide: GuideDetail; onSaved: () => void
           </Field>
           <Field label="Resumen" error={errors.summary} hint={`Aparece en el listado de guías. ${form.summary.trim().length} de 400 caracteres.`}>
             {(p) => <textarea {...p} className="input min-h-[88px]" maxLength={400} value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} />}
+          </Field>
+          <Field label="Tipo de publicación" hint={g.status === 'publicado' ? 'Retira la publicación para cambiar su tipo.' : 'Las guías jurídicas requieren revisión de un abogado. En los posts informativos se contrastan los hechos con sus referencias.'}>
+            {(p) => (
+              <select {...p} className="input" value={form.content_kind} disabled={g.status === 'publicado'}
+                onChange={(e) => setForm({ ...form, content_kind: e.target.value as GuideContentKind })}>
+                <option value="legal">Guía jurídica</option>
+                <option value="informativa">Post informativo</option>
+              </select>
+            )}
           </Field>
           <Field label="Categoría" optional>
             {(p) => (
@@ -219,7 +233,7 @@ function Editor({ guide: g, onSaved }: { guide: GuideDetail; onSaved: () => void
             <button type="button" className="btn-primary" disabled={busy || !dirty} onClick={async () => { if (await save()) { setNotice('Cambios guardados.'); onSaved(); } }}>
               {busy ? 'Guardando…' : 'Guardar cambios'}
             </button>
-            {g.status !== 'publicado' && <button type="button" className="btn-secondary" disabled={busy} onClick={() => setPublishing(true)}>Publicar guía</button>}
+            {g.status !== 'publicado' && <button type="button" className="btn-secondary" disabled={busy} onClick={() => setPublishing(true)}>{isInformative ? 'Publicar post' : 'Publicar guía'}</button>}
             {g.status === 'publicado' && <Link to={`/derechos/${g.slug}/`} className="btn-secondary">Ver publicada</Link>}
             {g.status === 'publicado' && <button type="button" className="btn-secondary" disabled={busy} onClick={() => changeStatus('pendiente_verificacion')}>Retirar para revisar</button>}
             {g.status !== 'archivado' && <button type="button" className="btn-secondary" disabled={busy} onClick={() => changeStatus('archivado')}>Archivar</button>}
@@ -234,10 +248,12 @@ function Editor({ guide: g, onSaved }: { guide: GuideDetail; onSaved: () => void
       </div>
 
       <ImageDialog open={imageOpen} slug={g.slug} onClose={() => setImageOpen(false)} onInsert={insertImage} />
-      <ConfirmDialog open={publishing} onClose={() => setPublishing(false)} title="¿Publicar esta guía?" confirmLabel="Publicar guía" tone="primary" busy={busy}
+      <ConfirmDialog open={publishing} onClose={() => setPublishing(false)} title={isInformative ? "¿Publicar este post?" : "¿Publicar esta guía?"} confirmLabel={isInformative ? "Publicar post" : "Publicar guía"} tone="primary" busy={busy}
         onConfirm={() => changeStatus('publicado')}>
-        Confirma que un abogado revisó el contenido contra las fuentes oficiales citadas. {dirty && 'Antes se guardarán tus cambios. '}
-        La guía será visible para cualquier persona en Guías.
+        {isInformative
+          ? 'Confirma que contrastaste las cifras y afirmaciones con las referencias citadas. Identifica claramente las propuestas o hechos aún no confirmados.'
+          : 'Confirma que un abogado revisó el contenido contra las fuentes oficiales citadas.'}{' '}
+        {dirty && 'Antes se guardarán tus cambios. '}El contenido será visible para cualquier persona en Guías.
       </ConfirmDialog>
     </div>
   );
@@ -408,9 +424,9 @@ function Sources({ guide: g, onChange }: { guide: GuideDetail; onChange: () => v
 
   return (
     <aside aria-labelledby="fuentes" className="space-y-5">
-      <h2 id="fuentes" className="border-b border-ink/80 pb-3 font-sans text-base font-semibold">Fuentes oficiales</h2>
+      <h2 id="fuentes" className="border-b border-ink/80 pb-3 font-sans text-base font-semibold">{g.content_kind === 'informativa' ? 'Fuentes y referencias' : 'Fuentes oficiales'}</h2>
       {g.legal_resource_sources.length === 0 ? (
-        <p className="text-sm text-slate">Sin fuentes. Una guía no se puede publicar sin al menos una.</p>
+        <p className="text-sm text-slate">Sin fuentes. Añade al menos una referencia antes de publicar.</p>
       ) : (
         <ul className="space-y-4 text-sm">
           {g.legal_resource_sources.map((s) => (

@@ -20,6 +20,14 @@ describe('HTML inicial de cada guía', () => {
     expect(html).toContain('"dateModified":"2026-11-01T00:00:00Z"');
     expect(html).not.toContain('content="TuVozLaboral: guías laborales para trabajadores en Colombia"');
   });
+  it('muestra la publicación de una nota sin etiquetarla como revisada jurídicamente', () => {
+    const h: string = htmlDeGuia(plantilla, {
+      ...guia, content_kind: 'informativa', published_at: '2026-12-03T15:00:00Z',
+    }, 'https://tuvozlaboral.com');
+    expect(h).toContain('"datePublished":"2026-12-03T15:00:00Z"');
+    expect(h).toContain('Publicación: <time');
+    expect(h).not.toContain('Verificada contra la fuente oficial');
+  });
   it('mantiene la web intacta: el mismo contenedor y los mismos scripts', () => {
     expect(html).toContain('<div id="root"><main');
     expect(html.match(/<script/g)?.length).toBe((plantilla.match(/<script/g)?.length ?? 0) + 1);

@@ -66,7 +66,7 @@ async function get(path, init) {
 
 if (api && key) {
   try {
-    const guides = await get('/rest/v1/legal_resources?select=slug,title,summary,content,cover_url,cover_alt,updated_at,last_verified_at&status=eq.publicado');
+    const guides = await get('/rest/v1/legal_resources?select=slug,title,summary,content,cover_url,cover_alt,updated_at,last_verified_at,published_at,content_kind&status=eq.publicado&order=published_at.desc.nullslast,slug.asc');
     guides.forEach((g) => {
       urls.set(`/derechos/${g.slug}/`, g.updated_at);
       guideNames.set(`/derechos/${g.slug}/`, g.title);

@@ -2,7 +2,7 @@
 // de datos: estas funciones fallan con "permiso" si la cuenta no tiene rol.
 import { AppError, requireClient } from './supabase';
 import { toAppError } from './errors';
-import type { ExperienceStatus } from './api';
+import type { ExperienceStatus, GuideContentKind } from './api';
 import { todayLocal } from './format';
 
 async function run<T>(promise: PromiseLike<{ data: T | null; error: unknown }>): Promise<T> {
@@ -141,6 +141,7 @@ export function guideViews(stats: Stats) {
 
 export type GuideStatus = 'borrador' | 'pendiente_verificacion' | 'publicado' | 'archivado';
 export interface GuideRow {
+  content_kind?: GuideContentKind;
   id: string; slug: string; title: string; summary: string; status: GuideStatus; last_verified_at: string | null; updated_at: string;
   legal_resource_sources: { id: string }[];
   legal_resource_stats: Stats;
@@ -148,20 +149,21 @@ export interface GuideRow {
 export function listGuides() {
   return run<GuideRow[]>(
     requireClient().from('legal_resources')
-      .select('id, slug, title, summary, status, last_verified_at, updated_at, legal_resource_sources(id), legal_resource_stats(views)')
+      .select('id, slug, title, summary, status, last_verified_at, updated_at, content_kind, legal_resource_sources(id), legal_resource_stats(views)')
       .order('title'),
   );
 }
-/** Publicar exige fecha de verificación: se registra hoy y quién publica. */
-export function setGuideStatus(id: string, status: GuideStatus, userId: string) {
-  const patch = status === 'publicado'
-    ? { status, last_verified_at: todayLocal(), verified_by: userId }
-    : { status };
+/** La revisión de una nota no constituye una verificación jurídica. */
+export function setGuideStatus(id: string, status: GuideStatus, userId: string, kind: GuideContentKind = 'legal') {
+  const patch = status !== 'publicado' ? { status } : kind === 'informativa'
+    ? { status, editorial_reviewed_at: todayLocal(), last_verified_at: null, verified_by: null }
+    : { status, last_verified_at: todayLocal(), verified_by: userId };
   return run(requireClient().from('legal_resources').update(patch).eq('id', id));
 }
 
 export interface GuideSource { id: string; label: string; publisher: string; url: string; accessed_at: string }
 export interface GuideDetail {
+  content_kind?: GuideContentKind;
   id: string; slug: string; title: string; summary: string; content: string; category_slug: string | null;
   status: GuideStatus; last_verified_at: string | null; updated_at: string; cover_url: string | null; cover_alt: string; topic: string;
   legal_resource_sources: GuideSource[];
@@ -170,11 +172,11 @@ export interface GuideDetail {
 export function getGuide(id: string) {
   return run<GuideDetail | null>(
     requireClient().from('legal_resources')
-      .select('id, slug, title, summary, content, category_slug, status, last_verified_at, updated_at, cover_url, cover_alt, topic, legal_resource_sources(id, label, publisher, url, accessed_at), legal_resource_stats(views, last_view_at)')
+      .select('id, slug, title, summary, content, category_slug, status, last_verified_at, updated_at, cover_url, cover_alt, topic, content_kind, legal_resource_sources(id, label, publisher, url, accessed_at), legal_resource_stats(views, last_view_at)')
       .eq('id', id).maybeSingle(),
   );
 }
-export function updateGuide(id: string, patch: { title: string; summary: string; content: string; category_slug: string | null; topic: string }) {
+export function updateGuide(id: string, patch: { title: string; summary: string; content: string; category_slug: string | null; topic: string; content_kind?: GuideContentKind; last_verified_at?: null; verified_by?: null; editorial_reviewed_at?: null }) {
   return run(requireClient().from('legal_resources').update(patch).eq('id', id).select('id').single());
 }
 export function addGuideSource(resourceId: string, s: Omit<GuideSource, 'id'>) {
@@ -265,12 +267,14 @@ Escribe aquí el contenido de la guía. Cita el artículo y la norma de cada afi
 - Segundo paso`;
 
 /** Crea una guía en borrador y devuelve su id. Si la dirección ya existe, añade un sufijo. */
-export async function createGuide(input: { title: string; summary: string; category_slug: string | null }, slugBase: string) {
+const NEW_POST_CONTENT = 'Escribe aquí los hechos principales, su contexto y las referencias que permiten comprobarlos.';
+
+export async function createGuide(input: { title: string; summary: string; category_slug: string | null; content_kind?: GuideContentKind }, slugBase: string) {
   for (let attempt = 0; attempt < 5; attempt++) {
     const slug = attempt === 0 ? slugBase : `${slugBase.slice(0, 75)}-${attempt + 1}`;
     const { data, error } = await requireClient()
       .from('legal_resources')
-      .insert({ ...input, slug, content: NEW_GUIDE_CONTENT, status: 'borrador' })
+      .insert({ ...input, slug, content: input.content_kind === 'informativa' ? NEW_POST_CONTENT : NEW_GUIDE_CONTENT, status: 'borrador' })
       .select('id')
       .single();
     if (!error) return (data as { id: string }).id;
