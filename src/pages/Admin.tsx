@@ -629,11 +629,38 @@ const guideStatusLabel: Record<GuideStatus, string> = {
 function Guides() {
   const { data, loading, error, reload } = useAsync(() => listGuides(), []);
   const [creating, setCreating] = useState(false);
+  const [order, setOrder] = useState<'recientes' | 'leidas'>('recientes');
+  const [kind, setKind] = useState<'todas' | GuideContentKind>('todas');
+  const moment = (g: GuideRow) => Date.parse(g.published_at ?? g.created_at) || 0;
+  const visits = (g: GuideRow) => g.status === 'publicado' ? guideViews(g.legal_resource_stats).views : 0;
+  const visible = (data ?? [])
+    .filter((g) => kind === 'todas' || (g.content_kind ?? 'legal') === kind)
+    .sort((a, b) => (order === 'leidas' ? visits(b) - visits(a) : 0) ||
+      moment(b) - moment(a) || a.title.localeCompare(b.title, 'es-CO'));
   return (
     <section>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-slate">{data ? plural(data.length, 'guía', 'guías') : ''}</p>
+        <p className="text-slate" aria-live="polite">{data ? plural(visible.length, 'publicación', 'publicaciones') : ''}</p>
         <button type="button" className="btn-primary" onClick={() => setCreating(true)}>Nueva guía</button>
+      </div>
+      <div className="mb-6 grid gap-3 sm:flex sm:flex-wrap">
+        <div>
+          <label htmlFor="tipo-moderacion-guias" className="label">Tipo de publicación</label>
+          <select id="tipo-moderacion-guias" className="input" value={kind}
+            onChange={(e) => setKind(e.target.value as typeof kind)}>
+            <option value="todas">Todas</option>
+            <option value="legal">Guías jurídicas</option>
+            <option value="informativa">Posts informativos</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="orden-moderacion-guias" className="label">Ordenar por</label>
+          <select id="orden-moderacion-guias" className="input" value={order}
+            onChange={(e) => setOrder(e.target.value as typeof order)}>
+            <option value="recientes">Más recientes</option>
+            <option value="leidas">Más leídas</option>
+          </select>
+        </div>
       </div>
       <NewGuideDialog open={creating} onClose={() => setCreating(false)} />
       {data && <ReviewNotice guides={data} />}
@@ -643,8 +670,10 @@ function Guides() {
       <div className="mt-6">
         {loading ? <Loading /> : error ? <ErrorState error={error} onRetry={reload} /> : !data?.length ? (
           <EmptyState title="No hay guías cargadas">Carga el archivo supabase/contenido/guias-derechos-2026.sql desde el SQL Editor.</EmptyState>
+        ) : visible.length === 0 ? (
+          <EmptyState title="No hay publicaciones de este tipo" />
         ) : (
-          <ul>{data.map((g) => <GuideRowItem key={g.id} guide={g} onDone={reload} />)}</ul>
+          <ul aria-label="Publicaciones editoriales">{visible.map((g) => <GuideRowItem key={g.id} guide={g} onDone={reload} />)}</ul>
         )}
       </div>
     </section>
@@ -696,7 +725,12 @@ function GuideRowItem({ guide: g, onDone }: { guide: GuideRow; onDone: () => voi
         <span className="rounded-[3px] border border-line px-2 py-0.5 text-xs font-semibold text-ink">{guideStatusLabel[g.status]}</span>
         <span>{g.legal_resource_sources.length} {g.legal_resource_sources.length === 1 ? 'fuente' : 'fuentes'}</span>
         {g.status === 'publicado' && <span>{plural(guideViews(g.legal_resource_stats).views, 'visita', 'visitas')}</span>}
-        {isInformative && <span>Post informativo</span>}
+        <span>{isInformative ? 'Post informativo' : 'Guía jurídica'}</span>
+        {(g.published_at || g.created_at) && (
+          <time dateTime={g.published_at ?? g.created_at}>
+            {g.published_at ? 'Primera publicación: ' : 'Creación: '}{formatDate(g.published_at ?? g.created_at)}
+          </time>
+        )}
         {!isInformative && g.last_verified_at && <span>Verificada el {formatDate(g.last_verified_at)}</span>}
         {!isInformative && necesitaRevision(g.status, g.last_verified_at, todayLocal()) && (
           <span className="rounded-[3px] border border-amber/40 bg-amber-tint px-2 py-0.5 text-xs font-semibold text-amber">

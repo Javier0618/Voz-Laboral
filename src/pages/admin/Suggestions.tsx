@@ -36,9 +36,15 @@ export function Suggestions() {
   const { data, loading, error, reload } = useAsync(() => listGuideSuggestions(), []);
   const [filter, setFilter] = useState<Filter>('nueva');
   const count = (f: Filter) => (data ?? []).filter(filters.find((x) => x.id === f)!.match).length;
-  const visible = (data ?? []).filter(filters.find((x) => x.id === filter)!.match);
-  const order = { alta: 0, media: 1, baja: 2 };
-  if (filter === 'nueva') visible.sort((a, b) => order[a.priority] - order[b.priority]);
+  const moment = (s: GuideSuggestion) => {
+    const date = filter === 'publicada' ? s.draft?.published_at ?? s.decided_at ?? s.drafted_at
+      : filter === 'redactada' ? s.drafted_at
+      : filter === 'pedida' ? s.requested_at
+      : filter === 'archivo' ? s.decided_at : null;
+    return Date.parse(date ?? s.created_at) || 0;
+  };
+  const visible = (data ?? []).filter(filters.find((x) => x.id === filter)!.match)
+    .sort((a, b) => moment(b) - moment(a) || a.title.localeCompare(b.title, 'es-CO'));
 
   return (
     <section>

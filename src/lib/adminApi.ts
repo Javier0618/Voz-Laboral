@@ -143,14 +143,15 @@ export type GuideStatus = 'borrador' | 'pendiente_verificacion' | 'publicado' | 
 export interface GuideRow {
   content_kind?: GuideContentKind;
   id: string; slug: string; title: string; summary: string; status: GuideStatus; last_verified_at: string | null; updated_at: string;
+  created_at: string; published_at: string | null;
   legal_resource_sources: { id: string }[];
   legal_resource_stats: Stats;
 }
 export function listGuides() {
   return run<GuideRow[]>(
     requireClient().from('legal_resources')
-      .select('id, slug, title, summary, status, last_verified_at, updated_at, content_kind, legal_resource_sources(id), legal_resource_stats(views)')
-      .order('title'),
+      .select('id, slug, title, summary, status, last_verified_at, updated_at, created_at, published_at, content_kind, legal_resource_sources(id), legal_resource_stats(views)')
+      .order('created_at', { ascending: false }).order('title'),
   );
 }
 /** La revisión de una nota no constituye una verificación jurídica. */
@@ -285,7 +286,7 @@ export async function createGuide(input: { title: string; summary: string; categ
 
 // ---------------------------------------------------------------- sugerencias editoriales
 export type SuggestionStatus = 'nueva' | 'pedida' | 'redactada' | 'descartada' | 'existente';
-type GuideRef = { id: string; slug: string; title: string; status: GuideStatus } | null;
+type GuideRef = { id: string; slug: string; title: string; status: GuideStatus; published_at?: string | null } | null;
 export interface GuideSuggestion {
   id: string; kind: 'nueva' | 'actualizar'; title: string; reason: string; demand: string; priority: 'alta' | 'media' | 'baja';
   topic: string; keywords: string[]; sources: { label: string; url: string }[]; status: SuggestionStatus; instructions: string;
@@ -295,7 +296,7 @@ export interface GuideSuggestion {
 export function listGuideSuggestions() {
   return run<GuideSuggestion[]>(
     requireClient().from('guide_suggestions')
-      .select('id, kind, title, reason, demand, priority, topic, keywords, sources, status, instructions, proposal, proposal_notes, requested_at, drafted_at, decided_at, created_at, target:legal_resources!guide_suggestions_target_resource_id_fkey(id, slug, title, status), draft:legal_resources!guide_suggestions_draft_resource_id_fkey(id, slug, title, status)')
+      .select('id, kind, title, reason, demand, priority, topic, keywords, sources, status, instructions, proposal, proposal_notes, requested_at, drafted_at, decided_at, created_at, target:legal_resources!guide_suggestions_target_resource_id_fkey(id, slug, title, status), draft:legal_resources!guide_suggestions_draft_resource_id_fkey(id, slug, title, status, published_at)')
       .order('created_at', { ascending: false })
       .limit(200)
       .returns<GuideSuggestion[]>(),
