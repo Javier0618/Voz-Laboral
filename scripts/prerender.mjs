@@ -4,6 +4,7 @@
 // genérica del sitio. La web se monta igual encima (el contenido lo pone React).
 
 import { publicPath } from '../src/lib/publicPath.mjs';
+import { homeCriticalCss } from './prerender-home.mjs';
 
 const MARCA = 'TuVozLaboral';
 
@@ -246,12 +247,32 @@ export function htmlDeInicio(template, links, site) {
   const makeList = (items) => '<ul>' + items.map((item) =>
     '<li><a href="' + attr(publicPath(item.path)) + '">' + text(item.title) + '</a></li>'
   ).join('\n') + '</ul>';
-  const content = '<main class="page py-10"><h1>TuVozLaboral: guías laborales en Colombia</h1>'
-    + '<p>Consulta derechos laborales, calculadoras y herramientas para trabajadores.</p>'
-    + '<nav aria-label="Secciones y herramientas"><h2>Secciones y herramientas</h2>'
-    + makeList(otherLinks) + '</nav>'
-    + '<nav aria-label="Guías laborales"><h2>Guías laborales</h2>'
-    + makeList(guideLinks) + '</nav></main>';
+  const directory = (label, items) => items.length
+    ? '<nav aria-label="' + attr(label) + '"><h2>' + text(label) + '</h2>' + makeList(items) + '</nav>'
+    : '';
+  const content = `<div class="vl-inicio">
+    <a class="vl-inicio-skip" href="#contenido">Saltar al contenido</a>
+    <header class="vl-inicio-dark"><div class="vl-inicio-inner vl-inicio-header">
+      <a href="/" class="vl-inicio-logo" aria-label="TuVozLaboral, inicio">Tu<span>Voz</span>Laboral</a>
+      <nav aria-label="Principal"><a href="/derechos/">Guías</a> <a href="/calculadoras/">Calculadoras</a></nav>
+    </div></header>
+    <main id="contenido" tabindex="-1">
+      <section class="vl-inicio-dark" aria-labelledby="vl-inicio-titulo"><div class="vl-inicio-inner vl-inicio-hero">
+        <div>
+          <p class="vl-inicio-eyebrow">Para trabajadores en Colombia</p>
+          <h1 id="vl-inicio-titulo">Conoce tus derechos laborales en Colombia.</h1>
+          <p class="vl-inicio-lead">Guías claras basadas en la ley colombiana, experiencias reales de quienes trabajan en cada empresa — contadas con alias — y calculadoras para revisar tu pago.</p>
+          <div class="vl-inicio-actions"><a href="/derechos/">Ver guías laborales</a><a href="/compartir/">Compartir experiencia</a></div>
+        </div>
+        <figure class="vl-inicio-figure">
+          <figcaption>Experiencia de ejemplo · Folio 1</figcaption>
+          <dl><dt>Alias público</dt><dd>turno_de_noche</dd><dt>Empresa</dt><dd>Empresa de ejemplo</dd><dt>Tipo</dt><dd>Experiencia mixta</dd></dl>
+          <p>Las experiencias se comparten con un alias, no con tu nombre real.</p>
+        </figure>
+      </div></section>
+      <div class="vl-inicio-inner vl-inicio-link-section">` +
+      directory('Secciones y herramientas', otherLinks) + directory('Guías laborales', guideLinks) +
+      '</div></main></div>';
   const canonical = site.replace(/\/$/, '') + '/';
   // Identidad del sitio para Google: nombre del sitio y organización.
   const ld = {
@@ -262,7 +283,7 @@ export function htmlDeInicio(template, links, site) {
     ],
   };
   const withOgUrl = setMeta(template, 'og:url', 'property', canonical);
-  return withOgUrl.replace('</head>', '    <link rel="canonical" href="' + attr(canonical) + '" />\n'
+  return withOgUrl.replace('</head>', '    <style id="vl-inicio-critico">' + homeCriticalCss + '</style>\n    <link rel="canonical" href="' + attr(canonical) + '" />\n'
     + '    <script type="application/ld+json" id="vl-jsonld">' + JSON.stringify(ld).replace(/</g, '\\u003c') + '</script>\n  </head>')
     .replace('<div id="root"></div>', '<div id="root">' + content + '</div>');
 }

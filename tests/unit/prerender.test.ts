@@ -156,7 +156,8 @@ describe('Enlaces HTML iniciales de Inicio', () => {
     expect(html).toContain('<a href="/derechos/salud-mental/">Salud mental y riesgo psicosocial</a>');
     expect(html).toContain('<a href="/calculadoras/prima/">Calculadora de prima</a>');
     expect(html).toContain('<link rel="canonical" href="https://tuvozlaboral.com/" />');
-    expect(html).toContain('<div id="root"><main');
+    expect(html).toContain('<div id="root"><div class="vl-inicio">');
+    expect(html).toContain('<main id="contenido" tabindex="-1">');
   });
   it('escapa etiquetas y rechaza rutas externas o peligrosas', () => {
     const html: string = htmlDeInicio(plantilla, [
