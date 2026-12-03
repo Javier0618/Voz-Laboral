@@ -61,10 +61,10 @@ export const QUIZ: PreguntaQuiz[] = [
     guia: { slug: 'incapacidad-por-enfermedad', label: 'Incapacidad por enfermedad' },
   },
   {
-    afirmacion: 'Las cesantías te las tienen que consignar en el fondo antes del 14 de febrero.',
+    afirmacion: 'El plazo para consignar las cesantías en el fondo pasa al siguiente día hábil si el 14 de febrero cae en un día no hábil.',
     realidad: true,
-    explicacion: 'El empleador consigna las cesantías del año en el fondo que elijas antes del 14 de febrero. Los intereses, del 12 %, te los paga directamente en enero.',
-    norma: 'Ley 50 de 1990, art. 99, y Ley 52 de 1975',
+    explicacion: 'El 14 de febrero es la fecha habitual para el depósito al fondo. Si cae sábado, domingo o festivo, el plazo se corre. Esto no cambia el pago de intereses en enero.',
+    norma: 'Ley 50 de 1990, art. 99; Circular Externa 14 de 2022 (Superfinanciera), numeral 1.4.2',
     guia: { slug: 'cesantias-e-intereses', label: 'Cesantías e intereses' },
   },
   {

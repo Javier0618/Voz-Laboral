@@ -62,7 +62,14 @@ describe('calendario laboral', () => {
   it('incluye los plazos de pago del año en orden', () => {
     const fechas = c2027.map((f) => f.fecha);
     expect(fechas).toEqual([...fechas].sort());
-    for (const f of ['2027-01-31', '2027-02-14', '2027-04-30', '2027-06-30', '2027-08-31', '2027-12-20']) expect(fechas).toContain(f);
+    for (const f of ['2027-01-31', '2027-02-15', '2027-04-30', '2027-06-30', '2027-08-31', '2027-12-20']) expect(fechas).toContain(f);
+  });
+
+  it('conserva el 14 si es hábil y corre el plazo si cae en fin de semana', () => {
+    for (const [anio, fecha] of [[2025, '2025-02-14'], [2026, '2026-02-16'], [2027, '2027-02-15'], [2028, '2028-02-14']] as const) {
+      const evento = calendarioLaboral(anio).find((f) => f.titulo.includes('consignar tus cesantías'));
+      expect(evento?.fecha).toBe(fecha);
+    }
   });
 
   it('incluye los festivos y los cambios de norma de ese año', () => {
@@ -77,16 +84,20 @@ describe('calendario laboral', () => {
     expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
     expect(ics.trimEnd().endsWith('END:VCALENDAR')).toBe(true);
     expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(c2027.length);
-    expect(ics).toContain('DTSTART;VALUE=DATE:20270214');
-    expect(ics).toContain('DTEND;VALUE=DATE:20270215');
+    const eventos = ics.split('BEGIN:VEVENT').slice(1);
+    const deposito = eventos.find((e) => e.includes('consignar tus cesantías'));
+    expect(deposito).toContain('DTSTART;VALUE=DATE:20270215');
+    expect(deposito).toContain('DTEND;VALUE=DATE:20270216');
+    const chiquinquira = eventos.find((e) => e.includes('DTSTART;VALUE=DATE:20270712'));
+    expect(chiquinquira?.replace(/\r\n /g, '')).toContain('Chiquinquirá');
     for (const linea of ics.split('\r\n')) expect(new TextEncoder().encode(linea).length).toBeLessThanOrEqual(75);
     const uids = ics.match(/^UID:.*$/gm)!;
     expect(new Set(uids).size).toBe(uids.length);
   });
 
   it('arma el enlace de Google Calendar con la fecha de día completo', () => {
-    const url = enlaceGoogleCalendar(c2027.find((f) => f.fecha === '2027-02-14')!, 'https://tuvozlaboral.com');
-    expect(url).toContain('dates=20270214%2F20270215');
+    const url = enlaceGoogleCalendar(c2027.find((f) => f.fecha === '2027-02-15')!, 'https://tuvozlaboral.com');
+    expect(url).toContain('dates=20270215%2F20270216');
   });
 });
 

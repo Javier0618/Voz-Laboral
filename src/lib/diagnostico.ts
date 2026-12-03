@@ -51,10 +51,10 @@ export const DIAGNOSTICO: PreguntaDiagnostico[] = [
   },
   {
     id: 'cesantias',
-    pregunta: '¿Te consignaron las cesantías del año pasado en tu fondo antes del 14 de febrero?',
+    pregunta: '¿Te consignaron a tiempo las cesantías del año pasado en tu fondo?',
     puedeNoAplicar: true,
     ayuda: 'Puedes verlo en la aplicación o la página de tu fondo de cesantías.',
-    siNo: 'Las cesantías deben quedar consignadas antes del 14 de febrero, y los intereses se pagan en enero.',
+    siNo: 'La consignación al fondo vence el 14 de febrero o el siguiente día hábil si esa fecha no es hábil. Los intereses son un pago separado en enero.',
     enlaces: [
       { to: '/derechos/cesantias-e-intereses', label: 'Cesantías e intereses' },
       { to: '/herramientas/cartas/derecho-de-peticion', label: 'Carta para reclamar las cesantías' },

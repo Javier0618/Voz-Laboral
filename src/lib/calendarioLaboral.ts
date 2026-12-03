@@ -1,6 +1,7 @@
 // Calendario laboral: fechas de pago, festivos y cambios de norma de un año,
 // y su archivo .ics para agregarlas al calendario del celular. Funciones puras.
-import { festivos } from './festivos';
+import { festivos, NOMBRE_FESTIVO_CHIQUINQUIRA } from './festivos';
+import { fechaLimiteConsignacionCesantias, REGLA_PLAZO_CESANTIAS } from './cesantias';
 
 export type TipoFecha = 'pago' | 'festivo' | 'cambio';
 
@@ -48,9 +49,9 @@ export function calendarioLaboral(anio: number): FechaLaboral[] {
       norma: 'Ley 52 de 1975', enlace: { to: '/derechos/cesantias-e-intereses', label: 'Cesantías e intereses' },
     },
     {
-      fecha: `${a}-02-14`, tipo: 'pago', titulo: 'Último día para consignar tus cesantías',
-      detalle: 'Las cesantías del año anterior deben quedar consignadas en tu fondo antes del 14 de febrero.',
-      norma: 'Ley 50 de 1990, art. 99', enlace: { to: '/calculadoras/cesantias', label: 'Calculadora de cesantías' },
+      fecha: fechaLimiteConsignacionCesantias(anio), tipo: 'pago', titulo: 'Último día para consignar tus cesantías',
+      detalle: `Tu empleador debe consignar al fondo las cesantías del año anterior. ${REGLA_PLAZO_CESANTIAS}`,
+      norma: 'Ley 50 de 1990, art. 99; Circular Externa 14 de 2022 (Superfinanciera), numeral 1.4.2', enlace: { to: '/calculadoras/cesantias', label: 'Calculadora de cesantías' },
     },
     {
       fecha: `${a}-04-30`, tipo: 'pago', titulo: 'Primera entrega de dotación',
@@ -81,7 +82,7 @@ export function calendarioLaboral(anio: number): FechaLaboral[] {
   const dias: FechaLaboral[] = [...festivos(anio)].map(([fecha, nombre]) => ({
     fecha, tipo: 'festivo', titulo: `Festivo: ${nombre}`,
     detalle: 'Día de descanso obligatorio y pagado. Si lo trabajas, te deben el recargo dominical y festivo.',
-    norma: 'Ley 51 de 1983 y CST, art. 177',
+    norma: nombre === NOMBRE_FESTIVO_CHIQUINQUIRA ? 'Ley 2578 de 2026, art. 6; Ley 51 de 1983' : 'Ley 51 de 1983 y CST, art. 177',
     enlace: { to: '/derechos/descanso-dominical-y-festivos', label: 'Trabajar domingos y festivos' },
   }));
   const cambios = CAMBIOS.filter((c) => c.fecha.startsWith(a));

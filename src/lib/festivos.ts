@@ -1,6 +1,8 @@
 // Festivos de Colombia (Ley 51 de 1983, «ley Emiliani»): unos son fijos, otros
 // se trasladan al lunes siguiente y otros dependen de la Pascua.
 
+export const NOMBRE_FESTIVO_CHIQUINQUIRA = 'Nuestra Señora del Rosario de Chiquinquirá';
+
 const pad = (n: number) => String(n).padStart(2, '0');
 export const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const fecha = (s: string) => {
@@ -57,6 +59,7 @@ export function festivos(anio: number): Map<string, string> {
   lunes(3, 19, 'San José');
   fijo(5, 1, 'Día del Trabajo');
   lunes(6, 29, 'San Pedro y San Pablo');
+  if (anio >= 2026) lunes(7, 9, NOMBRE_FESTIVO_CHIQUINQUIRA); // Ley 2578 de 2026, art. 6
   fijo(7, 20, 'Independencia');
   fijo(8, 7, 'Batalla de Boyacá');
   lunes(8, 15, 'Asunción de la Virgen');

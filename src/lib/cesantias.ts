@@ -1,6 +1,16 @@
 // Motor de cálculo de Cesantías e Intereses de Cesantías en Colombia.
 // Ley 50 de 1990 y Ley 52 de 1975.
 import { VALORES_2026 } from './liquidacion';
+import { esFestivo, fecha, sumarDias } from './festivos';
+
+export const REGLA_PLAZO_CESANTIAS = 'El plazo habitual es el 14 de febrero. Si cae sábado, domingo o festivo, pasa al siguiente día hábil.';
+
+/** Año de consignación, no el año en el que se causaron las cesantías. */
+export function fechaLimiteConsignacionCesantias(anio: number): string {
+  let dia = `${anio}-02-14`;
+  while ([0, 6].includes(fecha(dia).getDay()) || esFestivo(dia)) dia = sumarDias(dia, 1);
+  return dia;
+}
 
 export interface DatosCesantias {
   salarioBase: number;
@@ -48,7 +58,7 @@ export function calcularCesantias(d: DatosCesantias, v: { salarioMinimo: number;
     cesantias,
     interesesCesantias,
     total,
-    fechaLimiteFondo: '14 de febrero (consignación al Fondo de Cesantías)',
+    fechaLimiteFondo: REGLA_PLAZO_CESANTIAS,
     fechaLimiteIntereses: '31 de enero (pago directo al trabajador en nómina)',
     avisos,
   };

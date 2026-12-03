@@ -35,7 +35,7 @@ export default function CesantiasPage() {
   return (
     <div className="page py-10">
       <PageHeader title="Calculadora de Cesantías e Intereses de Cesantías" sharePath="/calculadoras/cesantias/">
-        Calcula el valor que tu empleador debe consignar a tu fondo de cesantías antes del 14 de febrero y los intereses que te debe pagar en enero.
+        Calcula el valor que tu empleador debe consignar a tu fondo de cesantías y los intereses que te debe pagar en enero.
       </PageHeader>
 
       <div className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
@@ -164,7 +164,7 @@ export default function CesantiasPage() {
               <div className="mt-6 space-y-3">
                 <p className="text-sm text-slate">Esta suma no es un solo pago: las cesantías se consignan al fondo y los intereses se pagan directamente al trabajador.</p>
                 <Alert tone="info" title="Sanción por no consignar a tiempo">
-                  Si el empleador no consigna las cesantías antes de la medianoche del 14 de febrero, la ley establece una indemnización moratoria
+                  Si el empleador no consigna las cesantías dentro del plazo, la ley establece una indemnización moratoria
                   de un día de salario por cada día de retardo (Ley 50 de 1990, art. 99).
                 </Alert>
                 <CalcSharePrompt

@@ -182,7 +182,7 @@ export default function TurnosPage({ tipo }: { tipo: Tipo }) {
         </p>
         <ul>
           <li>Diurna: de 6:00 a. m. a 7:00 p. m. Nocturna: de 7:00 p. m. a 6:00 a. m. (CST, art. 160, desde el 25 de diciembre de 2025).</li>
-          <li>Descanso obligatorio o festivo: el día semanal que seleccionaste y los 18 festivos de Colombia (Ley 51 de 1983).</li>
+          <li>Descanso obligatorio o festivo: el día semanal que seleccionaste y los festivos vigentes en Colombia para la fecha del turno (Leyes 51 de 1983 y 2578 de 2026).</li>
           <li>Extra: según cómo cuente tu empresa, lo que pasa de tu jornada diaria o del total de horas del período.</li>
         </ul>
         <ExplicacionDescanso />
