@@ -43,10 +43,10 @@ cd /www/wwwroot/tuvozlaboral.com && bash scripts/desplegar.sh
 ```
 
 El script hace esto:
-- Descarga `main` y deja el código idéntico a GitHub. Los cambios hechos a mano en archivos del repositorio se pierden; `.env`, `dist` y los archivos de aaPanel no se tocan.
+- Descarga `main` y solo avanza si puede hacerlo sin sobrescribir cambios locales. Si hay cambios en archivos seguidos por Git o commits locales divergentes, se detiene.
 - Reinstala las dependencias solo si cambiaron.
 - Compila en una carpeta aparte (`.dist-nuevo`) y solo al final la cambia por `dist/`. Si algo falla, la web sigue con la versión anterior.
-- Si no hay cambios, no hace nada. Para compilar igualmente, por ejemplo tras cambiar `.env`, usa `FORZAR=1 bash scripts/desplegar.sh`.
+- Si no han cambiado el código ni las publicaciones (alta, edición o retiro), no recompila. Un fallo al consultar el catálogo no reemplaza el sitio activo ni su sitemap. Usa la clave pública de Supabase ya configurada; no necesitas crear un secreto adicional. Para compilar igualmente, por ejemplo tras cambiar `.env`, usa `FORZAR=1 bash scripts/desplegar.sh`.
 
 ### Opcional: actualizar solo
 
@@ -56,7 +56,7 @@ En aaPanel → Cron → Add task → tipo «Shell script», cada 10 minutos:
 cd /www/wwwroot/tuvozlaboral.com && bash scripts/desplegar.sh >> /www/wwwlogs/tuvozlaboral-despliegue.log 2>&1
 ```
 
-Como el script termina enseguida si no hay cambios, no consume recursos.
+Si el cron está activo, una publicación nueva entra al HTML inicial y al sitemap en la siguiente ejecución exitosa, aunque no haya un commit nuevo. Verifica que la ruta aparezca en `/sitemap.xml` y que su HTML inicial tenga el título y el canonical de la nota. No cierres las rutas nuevas con un 404 mientras puedan estar pendientes de esa regeneración.
 
 ## Con aaPanel (configuración actual del VPS)
 

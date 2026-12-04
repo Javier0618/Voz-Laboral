@@ -12,9 +12,24 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 RAMA="${RAMA:-main}"
 
+# Un despliegue manual y el cron no deben tocar la misma carpeta temporal.
+exec 9>.despliegue.lock
+if ! flock -n 9; then
+  echo "→ Ya hay un despliegue en curso. Se comprobará en la próxima ejecución."
+  exit 0
+fi
+if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+  echo "✗ Hay cambios locales en archivos del repositorio; no se despliega." >&2
+  exit 1
+fi
+
 echo "→ Descargando cambios de GitHub ($RAMA)…"
 git fetch origin "$RAMA"
-git reset --hard "origin/$RAMA"
+git merge --ff-only "origin/$RAMA"
+if [ "$(git rev-parse HEAD)" != "$(git rev-parse "origin/$RAMA")" ]; then
+  echo "✗ HEAD tiene cambios que no coinciden con el remoto; no se despliega." >&2
+  exit 1
+fi
 DESPUES="$(git rev-parse HEAD)"
 
 # HEAD puede haber avanzado aunque fallara la compilación anterior.
@@ -22,8 +37,13 @@ DESPUES="$(git rev-parse HEAD)"
 PUBLICADO="$(cat dist/.revision-publicada 2>/dev/null || true)"
 if [[ ! "$PUBLICADO" =~ ^[0-9a-f]{40}$ ]]; then PUBLICADO=""; fi
 if [ "$PUBLICADO" = "$DESPUES" ] && [ -s dist/index.html ] && [ "${FORZAR:-0}" != "1" ]; then
-  echo "✓ Este commit ya está publicado. (Para compilar igualmente: FORZAR=1 bash scripts/desplegar.sh)"
-  exit 0
+  EDITORIAL_ACTIVA="$(cat dist/.revision-editorial 2>/dev/null || true)"
+  EDITORIAL_ACTUAL="$(node scripts/generar-sitemap.mjs --revision-editorial)"
+  if [ "$EDITORIAL_ACTIVA" = "$EDITORIAL_ACTUAL" ] && [ -s dist/sitemap.xml ]; then
+    echo "✓ El código y el catálogo editorial ya están publicados."
+    exit 0
+  fi
+  echo "→ Cambió el catálogo editorial; actualizando HTML y sitemap…"
 fi
 git --no-pager log --oneline -1
 
@@ -37,7 +57,7 @@ echo "→ Compilando…"
 rm -rf .dist-nuevo
 npx tsc --noEmit
 npx vite build --outDir .dist-nuevo --emptyOutDir
-SITEMAP_OUT=.dist-nuevo node scripts/generar-sitemap.mjs
+SITEMAP_REQUIRE_DATA=1 SITEMAP_OUT=.dist-nuevo node scripts/generar-sitemap.mjs
 # Autoriza el ID público de AdSense; nunca generar un ads.txt con HTML.
 ADS_TXT_OUT=.dist-nuevo/ads.txt node scripts/generar-ads-txt.mjs
 

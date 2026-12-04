@@ -2,10 +2,11 @@
 // Usa la clave pública (anon) y solo funciones/columnas públicas.
 // Variables: SITE_URL (dominio público; por defecto https://tuvozlaboral.com),
 // VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY, del sistema o de los archivos .env. Si falta algo o Supabase no
-// responde, genera el mapa solo con las páginas fijas: nunca rompe el build.
+// responde, permite un build local parcial. El VPS exige el catálogo completo.
 import { writeFileSync, existsSync, readFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createHash } from 'node:crypto';
 import { htmlDeGuia, htmlDeCalculadora, htmlDeInicio } from './prerender.mjs';
 import { calculatorIndexSeo, calculatorSeoPages, seoPages } from '../src/lib/seoPages.mjs';
 
@@ -33,16 +34,6 @@ const out = process.env.SITEMAP_OUT
   ? pathToFileURL(resolve(process.env.SITEMAP_OUT) + '/')
   : new URL('../dist/', import.meta.url);
 
-if (!existsSync(out)) {
-  console.warn('[sitemap] No existe dist/: ejecuta primero vite build.');
-  process.exit(0);
-}
-if (!site) {
-  console.warn('[sitemap] Falta SITE_URL: no se genera el mapa del sitio.');
-  writeFileSync(new URL('robots.txt', out), 'User-agent: *\nDisallow: /cuenta\nDisallow: /moderacion\nDisallow: /seguimiento/\nDisallow: /avisos\n');
-  process.exit(0);
-}
-
 const guideNames = new Map();
 const urls = new Map([
   ['/', null], ['/empresas', null], ['/experiencias', null], ['/derechos/', null], ['/como-funciona', null],
@@ -59,14 +50,61 @@ const urls = new Map([
 ]);
 
 async function get(path, init) {
-  const res = await fetch(`${api}${path}`, { ...init, headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' } });
+  const res = await fetch(`${api}${path}`, {
+    signal: AbortSignal.timeout(20000), ...init,
+    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+  });
   if (!res.ok) throw new Error(`${res.status} en ${path.split('?')[0]}`);
   return res.json();
 }
 
+const strict = process.env.SITEMAP_REQUIRE_DATA === '1';
+const soloRevision = process.argv.includes('--revision-editorial');
+const camposRevision = 'slug,updated_at,published_at';
+const camposGuia = `${camposRevision},title,summary,content,cover_url,cover_alt,last_verified_at,content_kind`;
+
+async function obtenerGuias(campos) {
+  const filas = [];
+  while (true) {
+    // El slug es único y da un orden estable; avanzar por el número recibido
+    // también funciona si la API limita el tamaño de página por debajo de 200.
+    const lote = await get(`/rest/v1/legal_resources?select=${campos}&status=eq.publicado&order=slug.asc&limit=200&offset=${filas.length}`);
+    if (!Array.isArray(lote)) throw new Error('Respuesta de catálogo inválida');
+    if (!lote.length) return filas;
+    filas.push(...lote);
+  }
+}
+
+function revisionGuias(guias) {
+  return createHash('sha256')
+    .update(JSON.stringify(guias.map((g) => [g.slug, g.updated_at, g.published_at])))
+    .digest('hex');
+}
+
+if ((soloRevision || strict) && !(api && key)) throw new Error('Falta la configuración pública de Supabase');
+if (soloRevision) {
+  console.log(revisionGuias(await obtenerGuias(camposRevision)));
+  process.exit(0);
+}
+
+if (!existsSync(out)) {
+  console.warn('[sitemap] No existe dist/: ejecuta primero vite build.');
+  process.exit(0);
+}
+if (!site) {
+  console.warn('[sitemap] Falta SITE_URL: no se genera el mapa del sitio.');
+  writeFileSync(new URL('robots.txt', out), 'User-agent: *\nDisallow: /cuenta\nDisallow: /moderacion\nDisallow: /seguimiento/\nDisallow: /avisos\n');
+  process.exit(0);
+}
+
+let revisionEditorial;
 if (api && key) {
   try {
-    const guides = await get('/rest/v1/legal_resources?select=slug,title,summary,content,cover_url,cover_alt,updated_at,last_verified_at,published_at,content_kind&status=eq.publicado&order=published_at.desc.nullslast,slug.asc');
+    const guides = await obtenerGuias(camposGuia);
+    if (strict && !guides.length) throw new Error('El catálogo publicado está vacío; se conserva el despliegue anterior');
+    // Calcular la huella de las mismas filas que se escriben en el HTML.
+    revisionEditorial = revisionGuias(guides);
+    guides.sort((a, b) => (b.published_at || '').localeCompare(a.published_at || '') || a.slug.localeCompare(b.slug));
     guides.forEach((g) => {
       urls.set(`/derechos/${g.slug}/`, g.updated_at);
       guideNames.set(`/derechos/${g.slug}/`, g.title);
@@ -94,6 +132,7 @@ if (api && key) {
       if (page.length < 50) break;
     }
   } catch (error) {
+    if (strict) throw error;
     console.warn(`[sitemap] No se pudo leer Supabase (${error.message}). Se generan solo las páginas fijas.`);
   }
 }
@@ -223,4 +262,5 @@ writeFileSync(
   new URL('robots.txt', out),
   `User-agent: *\nDisallow: /cuenta\nDisallow: /moderacion\nDisallow: /seguimiento/\nDisallow: /avisos\n\nSitemap: ${site}/sitemap.xml\n`,
 );
+if (revisionEditorial) writeFileSync(new URL('.revision-editorial', out), revisionEditorial + '\n');
 console.log(`[sitemap] ${urls.size} direcciones en ${process.env.SITEMAP_OUT || "dist"}/sitemap.xml`);
