@@ -21,3 +21,5 @@ video/*.png
 .dist-nuevo
 .dist-anterior
 .env.respaldo
+
+.despliegue.lock
