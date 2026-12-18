@@ -30,7 +30,7 @@ describe('buscador', () => {
     render(<MemoryRouter initialEntries={['/buscar']}><Search /></MemoryRouter>);
     await userEvent.type(screen.getByLabelText('Qué quieres buscar'), 'Prima');
     expect(await screen.findByRole('link', { name: /Prima de servicios en Colombia/ })).toBeTruthy();
-    expect(screen.getByRole('link', { name: /Prima de servicios \(Junio y Diciembre\)/ }).getAttribute('href')).toBe('/calculadoras/prima');
+    expect(screen.getByRole('link', { name: /Calculadora de prima de servicios en Colombia/i }).getAttribute('href')).toBe('/calculadoras/prima/');
     // Solo consulta tras la pausa al escribir, no por cada letra.
     expect(searchGuides.mock.calls.length).toBeLessThanOrEqual(2);
     await waitFor(() => expect(logSearch).toHaveBeenCalledWith('prima', expect.any(Number)), { timeout: 3000 });

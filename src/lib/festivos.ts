@@ -57,6 +57,8 @@ export function festivos(anio: number): Map<string, string> {
   lunes(3, 19, 'San José');
   fijo(5, 1, 'Día del Trabajo');
   lunes(6, 29, 'San Pedro y San Pablo');
+  // Ley 2578 de 2026, arts. 6 y 7. El 9 de julio se traslada según la Ley 51.
+  if (anio >= 2026) lunes(7, 9, 'Nuestra Señora del Rosario de Chiquinquirá');
   fijo(7, 20, 'Independencia');
   fijo(8, 7, 'Batalla de Boyacá');
   lunes(8, 15, 'Asunción de la Virgen');

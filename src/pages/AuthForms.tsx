@@ -1,3 +1,4 @@
+import { revisarClaveNueva } from '../lib/claveNueva';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { requireClient, type AppError } from '../lib/supabase';
@@ -113,6 +114,8 @@ export function AuthForms() {
         if (err) throw err;
         if (next?.startsWith('/') && !next.startsWith('//')) navigate(next);
       } else if (mode === 'registro') {
+        const aviso = await revisarClaveNueva(password);
+        if (aviso) return setErrors({ password: aviso });
         const { error: err } = await client.auth.signUp({
           email: email.trim(),
           password,
@@ -249,6 +252,8 @@ export function NewPasswordForm() {
     setFieldError(undefined);
     setBusy(true);
     try {
+      const aviso = await revisarClaveNueva(password);
+      if (aviso) return setFieldError(aviso);
       const { error: err } = await requireClient().auth.updateUser({ password });
       if (err) throw err;
       setDone(true);
