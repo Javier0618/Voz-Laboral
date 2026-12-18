@@ -67,6 +67,7 @@ describe('calendario laboral', () => {
 
   it('incluye los festivos y los cambios de norma de ese año', () => {
     expect(c2027.find((f) => f.fecha === '2027-01-11')?.tipo).toBe('festivo');
+    expect(c2027.find((f) => f.fecha === '2027-07-12')?.norma).toContain('2578');
     expect(c2027.find((f) => f.fecha === '2027-04-01')?.tipo).toBe('cambio');
     expect(c2027.find((f) => f.fecha === '2027-07-01')?.titulo).toMatch(/100 %/);
     expect(calendarioLaboral(2028).some((f) => f.tipo === 'cambio')).toBe(false);

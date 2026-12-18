@@ -81,7 +81,7 @@ export function calendarioLaboral(anio: number): FechaLaboral[] {
   const dias: FechaLaboral[] = [...festivos(anio)].map(([fecha, nombre]) => ({
     fecha, tipo: 'festivo', titulo: `Festivo: ${nombre}`,
     detalle: 'Día de descanso obligatorio y pagado. Si lo trabajas, te deben el recargo dominical y festivo.',
-    norma: 'Ley 51 de 1983 y CST, art. 177',
+    norma: nombre.includes('Chiquinquirá') ? 'Ley 2578 de 2026, art. 6 y Ley 51 de 1983' : 'Ley 51 de 1983 y CST, art. 177',
     enlace: { to: '/derechos/descanso-dominical-y-festivos', label: 'Trabajar domingos y festivos' },
   }));
   const cambios = CAMBIOS.filter((c) => c.fecha.startsWith(a));

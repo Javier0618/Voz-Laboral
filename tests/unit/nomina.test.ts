@@ -6,12 +6,18 @@ import {
 } from '../../src/lib/nomina';
 
 describe('festivos de Colombia', () => {
-  it('2026 tiene los 18 festivos del calendario oficial', () => {
+  it('2026 tiene los 19 festivos del calendario oficial', () => {
     expect([...festivos(2026).keys()].sort()).toEqual([
       '2026-01-01', '2026-01-12', '2026-03-23', '2026-04-02', '2026-04-03', '2026-05-01', '2026-05-18', '2026-06-08',
-      '2026-06-15', '2026-06-29', '2026-07-20', '2026-08-07', '2026-08-17', '2026-10-12', '2026-11-02', '2026-11-16',
+      '2026-06-15', '2026-06-29', '2026-07-13', '2026-07-20', '2026-08-07', '2026-08-17', '2026-10-12', '2026-11-02', '2026-11-16',
       '2026-12-08', '2026-12-25',
     ]);
+  });
+  it('aplica la Ley 2578 desde 2026 sin añadir el jueves ni cambiar 2025', () => {
+    expect(festivos(2025).has('2025-07-14')).toBe(false);
+    expect(festivos(2026).has('2026-07-09')).toBe(false);
+    expect(festivos(2027).get('2027-07-12')).toContain('Chiquinquirá');
+    expect(festivos(2029).get('2029-07-09')).toContain('Chiquinquirá');
   });
   it('reconoce domingos y festivos', () => {
     expect(esDominicalOFestivo('2026-10-11')).toBe(true); // domingo
@@ -107,12 +113,22 @@ describe('turnos', () => {
     expect(avisoLimiteExtras(ok.excesoLimite)).toBeNull();
   });
 
+  it.each([['2026-07-06', 0], ['2026-07-13', 72000], ['2026-07-20', 72000], ['2027-07-12', 80000]] as const)('recargo del turno diurno del %s', (fecha, esperado) => {
+    const { valores } = calcularTurnos([{ fecha, entrada: '08:00', salida: '16:00', descansoMin: 0 }], VH, { modo: 'diario', horasJornada: 8 });
+    expect(Math.round(valores.RDD)).toBe(esperado);
+  });
+  it.each(['2026-07-12', '2026-10-11'])('clasifica las extras posteriores a la medianoche del %s como festivas', (fecha) => {
+    const r = calcularTurnos([{ fecha, entrada: '18:00', salida: '06:00', descansoMin: 0 }], VH, { modo: 'diario', horasJornada: 8 });
+    expect(r.horas.HEDN).toBeCloseTo(4, 8);
+    expect(r.horas.HEN).toBeCloseTo(0, 8);
+    expect(r.excesoLimite.dias).toEqual([fecha === '2026-07-12' ? '2026-07-13' : '2026-10-12']);
+  });
   it('atribuye las horas extra de un turno nocturno al día y semana reales', () => {
     // El turno empieza el domingo y sus cuatro horas extra ocurren el lunes.
     const r = calcularTurnos([{
-      fecha: '2026-10-11', entrada: '18:00', salida: '06:00', descansoMin: 0,
+      fecha: '2026-10-18', entrada: '18:00', salida: '06:00', descansoMin: 0,
     }], VH, { modo: 'diario', horasJornada: 8 });
-    expect(r.excesoLimite.dias).toEqual(['2026-10-12']);
+    expect(r.excesoLimite.dias).toEqual(['2026-10-19']);
     expect(r.excesoLimite.semanas).toEqual([]);
     expect(r.horas.HEN).toBeCloseTo(4, 8);
     expect(r.horas.HEDN).toBeCloseTo(0, 8);

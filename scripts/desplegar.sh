@@ -23,12 +23,20 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   exit 1
 fi
 
-echo "→ Descargando cambios de GitHub ($RAMA)…"
-git fetch origin "$RAMA"
-git merge --ff-only "origin/$RAMA"
-if [ "$(git rev-parse HEAD)" != "$(git rev-parse "origin/$RAMA")" ]; then
-  echo "✗ HEAD tiene cambios que no coinciden con el remoto; no se despliega." >&2
-  exit 1
+# La tarea editorial usa exclusivamente el código ya validado en este VPS.
+if [ "${SOLO_EDITORIAL:-0}" = 1 ]; then
+  if [ "$(git rev-parse HEAD)" != "$(cat dist/.revision-publicada 2>/dev/null)" ]; then
+    echo "El código local no coincide con el publicado. Se requiere un despliegue manual." >&2
+    exit 1
+  fi
+else
+  echo "→ Descargando cambios de GitHub ($RAMA)…"
+  git fetch origin "$RAMA"
+  git merge --ff-only "origin/$RAMA"
+  if [ "$(git rev-parse HEAD)" != "$(git rev-parse "origin/$RAMA")" ]; then
+    echo "✗ HEAD tiene cambios que no coinciden con el remoto; no se despliega." >&2
+    exit 1
+  fi
 fi
 DESPUES="$(git rev-parse HEAD)"
 
@@ -72,7 +80,10 @@ printf "%s\n" "$DESPUES" > .dist-nuevo/.revision-publicada
 echo "→ Publicando…"
 rm -rf .dist-anterior
 [ -d dist ] && mv dist .dist-anterior
-mv .dist-nuevo dist
+if ! mv .dist-nuevo dist; then
+  [ ! -d dist ] && [ -d .dist-anterior ] && mv .dist-anterior dist
+  exit 1
+fi
 rm -rf .dist-anterior
 
 echo "✓ Listo: $(git --no-pager log --oneline -1)"

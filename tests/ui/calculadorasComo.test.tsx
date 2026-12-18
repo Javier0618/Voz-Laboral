@@ -3,7 +3,10 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('../../src/lib/supabase', () => ({ isConfigured: false, supabase: null, requireClient: () => ({}) }));
+vi.mock('../../src/lib/supabase', () => ({ isConfigured: true, supabase: {}, requireClient: () => ({}) }));
+vi.mock('../../src/lib/api', () => ({
+  listPublishedGuideSlugs: async () => casos.map(([, , ruta]) => ({ slug: ruta.split('/')[2] })),
+}));
 
 import Prima from '../../src/pages/calculadoras/Prima';
 import Cesantias from '../../src/pages/calculadoras/Cesantias';
@@ -20,11 +23,12 @@ const casos = [
 ] as const;
 
 describe('calculadoras: cómo se calcula y guía', () => {
-  it.each(casos)('%s muestra la fórmula y enlaza a su guía sin calcular antes', (_n, Page, guia) => {
+  it.each(casos)('%s muestra la fórmula y enlaza a su guía sin calcular antes', async (_n, Page, guia) => {
     render(<MemoryRouter><Page /></MemoryRouter>);
     expect(screen.getByRole('heading', { name: 'Cómo se calcula' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Lee la guía sobre este tema' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Lee la guía sobre este tema' })).toBeTruthy();
     const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
-    expect(hrefs).toContain(guia);
+    expect(hrefs).toContain(guia + '/');
+    expect(hrefs).not.toContain('/derechos/renuncia-y-preaviso/');
   });
 });

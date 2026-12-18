@@ -2,6 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 
@@ -23,7 +24,7 @@ it('usa la misma revisión para detectar cambios editoriales y publicar el sitem
     const existente = { slug: 'guia-existente', title: 'Guía existente', summary: 'Resumen de prueba', content: 'Contenido.', updated_at: '2026-12-01T00:00:00Z', published_at: '2026-12-01T00:00:00Z' };
     const post = { ...existente, slug: 'nuevo-post', title: 'Nuevo post informativo', content_kind: 'informativa', published_at: '2026-12-04T00:00:00Z' };
     function run(filas: Partial<typeof post>[], args: string[] = [], error = false) {
-      return spawnSync(process.execPath, ['--import', mock, 'scripts/generar-sitemap.mjs', ...args], {
+      return spawnSync(process.execPath, ['--import', pathToFileURL(mock).href, 'scripts/generar-sitemap.mjs', ...args], {
         encoding: 'utf8',
         env: { ...process.env, FILAS_PRUEBA: JSON.stringify(filas), SIMULAR_ERROR: error ? '1' : '0',
           SITEMAP_OUT: dir, SITEMAP_REQUIRE_DATA: '1', SITE_URL: 'https://tuvozlaboral.com',
