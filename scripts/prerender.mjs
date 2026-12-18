@@ -5,6 +5,7 @@
 
 import { publicPath } from '../src/lib/publicPath.mjs';
 import { homeCriticalCss } from './prerender-home.mjs';
+import { utilityContent } from './prerender-utility.mjs';
 
 const MARCA = 'TuVozLaboral';
 
@@ -230,6 +231,7 @@ export function htmlDeCalculadora(template, info, site) {
   return html.replace('<div id="root"></div>',
     '<div id="root"><main class="page py-10"><h1>'
     + text(info.title) + '</h1><p>' + text(info.description) + '</p>'
+    + renderContent(utilityContent.get(info.path.replace(/\/$/, '')) ?? '')
     + nav + '</main></div>');
 }
 

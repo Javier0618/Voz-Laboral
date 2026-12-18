@@ -39,7 +39,7 @@ if [[ ! "$PUBLICADO" =~ ^[0-9a-f]{40}$ ]]; then PUBLICADO=""; fi
 if [ "$PUBLICADO" = "$DESPUES" ] && [ -s dist/index.html ] && [ "${FORZAR:-0}" != "1" ]; then
   EDITORIAL_ACTIVA="$(cat dist/.revision-editorial 2>/dev/null || true)"
   EDITORIAL_ACTUAL="$(node scripts/generar-sitemap.mjs --revision-editorial)"
-  if [ "$EDITORIAL_ACTIVA" = "$EDITORIAL_ACTUAL" ] && [ -s dist/sitemap.xml ]; then
+  if [ "$EDITORIAL_ACTIVA" = "$EDITORIAL_ACTUAL" ] && [ -s dist/sitemap.xml ] && [ -s dist/spa.html ] && [ -s dist/spa-privada.html ]; then
     echo "✓ El código y el catálogo editorial ya están publicados."
     exit 0
   fi
@@ -61,6 +61,12 @@ SITEMAP_REQUIRE_DATA=1 SITEMAP_OUT=.dist-nuevo node scripts/generar-sitemap.mjs
 # Autoriza el ID público de AdSense; nunca generar un ads.txt con HTML.
 ADS_TXT_OUT=.dist-nuevo/ads.txt node scripts/generar-ads-txt.mjs
 
+for archivo in index.html spa.html spa-privada.html sitemap.xml robots.txt .revision-editorial; do
+  if [ ! -s ".dist-nuevo/$archivo" ]; then
+    echo "✗ El build no generó $archivo; se conserva la versión publicada." >&2
+    exit 1
+  fi
+done
 printf "%s\n" "$DESPUES" > .dist-nuevo/.revision-publicada
 
 echo "→ Publicando…"

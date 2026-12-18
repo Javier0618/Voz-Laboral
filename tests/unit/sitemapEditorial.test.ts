@@ -47,6 +47,11 @@ it('usa la misma revisión para detectar cambios editoriales y publicar el sitem
     expect(readFileSync(join(dir, 'sitemap.xml'), 'utf8')).toContain('<loc>https://tuvozlaboral.com/derechos/nuevo-post/</loc>');
     expect(readFileSync(join(dir, 'derechos/index.html'), 'utf8')).toContain('href="/derechos/nuevo-post/"');
     expect(readFileSync(join(dir, 'derechos/nuevo-post/index.html'), 'utf8')).toContain('<h1>Nuevo post informativo</h1>');
+    const spa = readFileSync(join(dir, 'spa.html'), 'utf8');
+    const privateSpa = readFileSync(join(dir, 'spa-privada.html'), 'utf8');
+    expect(spa).toContain('<title>TuVozLaboral</title>');
+    expect(spa).not.toMatch(/<h1>|property="og:url"|name="robots"/);
+    expect(privateSpa).toContain('name="robots" content="noindex, follow"');
     expect(run([existente, post], [], true).status).not.toBe(0);
     expect(run([], []).status).not.toBe(0);
   } finally {

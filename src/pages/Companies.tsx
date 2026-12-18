@@ -127,8 +127,7 @@ export default function Companies() {
                 title={q ? `No encontramos empresas para «${q}»` : 'Aún no hay empresas en el catálogo'}
                 action={<button type="button" className="btn-secondary" onClick={() => setSuggesting(true)}>Sugerir una empresa</button>}
               >
-                Revisa la ortografía o prueba con la sigla. Si la empresa no está, sugiérela: el equipo comprobará sus datos antes de crear el
-                perfil.
+                Prueba con la razón social, la sigla o el NIT. Si no aparece, puedes sugerirla para que el equipo compruebe los datos antes de crear el perfil. Que no esté en el catálogo no significa que no exista.
               </EmptyState>
             </div>
           )}
