@@ -199,3 +199,16 @@ describe('Dominio de las imágenes públicas de las guías', () => {
     expect(h).toContain('<img src="' + external + '" alt="Ejemplo externo"');
   });
 });
+
+describe('Contenido útil de las páginas operativas antes de JavaScript', () => {
+  it.each([
+    ['/calculadoras/prima', 'Ejemplo con 90 días trabajados', '$500.000'],
+    ['/herramientas/cartas/carta-de-renuncia', 'Ejemplo de texto para adaptar', '[fecha]'],
+    ['/empresas', 'Si no encuentras una empresa', 'no sustituye un registro mercantil'],
+    ['/experiencias', 'Si no aparece un relato que te sirva', 'no significa que no existan casos parecidos'],
+  ])('incluye orientación específica en %s', (path, heading, detail) => {
+    const html: string = htmlDeCalculadora(plantilla, { path, title: 'Título de prueba', description: 'Descripción de prueba.' }, 'https://tuvozlaboral.com');
+    expect(html).toContain('<h2>' + heading + '</h2>');
+    expect(html).toContain(detail);
+  });
+});

@@ -1,6 +1,6 @@
 # Despliegue en el VPS (Nginx)
 
-La web es un sitio estático (`npm run build` genera `dist/`) con rutas del lado del navegador: `/derechos/…`, `/calculadoras/…`, `/empresas/…`. **Nginx debe responder `index.html` a cualquier ruta que no sea un archivo.** Si no, al abrir un enlace directo o recargar la página aparece «404 Not Found».
+La web es un sitio estático. Las guías publicadas tienen HTML propio y las vistas dinámicas válidas usan una plantilla SPA separada. Nginx debe devolver 404 para las rutas que no corresponden a un archivo o a una vista dinámica admitida.
 
 ## Clonar y actualizar desde GitHub
 
@@ -56,7 +56,7 @@ En aaPanel → Cron → Add task → tipo «Shell script», cada 10 minutos:
 cd /www/wwwroot/tuvozlaboral.com && bash scripts/desplegar.sh >> /www/wwwlogs/tuvozlaboral-despliegue.log 2>&1
 ```
 
-Si el cron está activo, una publicación nueva entra al HTML inicial y al sitemap en la siguiente ejecución exitosa, aunque no haya un commit nuevo. Verifica que la ruta aparezca en `/sitemap.xml` y que su HTML inicial tenga el título y el canonical de la nota. No cierres las rutas nuevas con un 404 mientras puedan estar pendientes de esa regeneración.
+Si el cron está activo, una publicación nueva entra al HTML inicial y al sitemap en la siguiente ejecución exitosa, aunque no haya un commit nuevo. Si no ocurre, comprueba el último registro de la tarea y que tenga acceso a `node`, `npm` y `git` con el mismo entorno del despliegue manual. No publiques el archivo `.env` ni credenciales al compartir el registro. Verifica que la ruta aparezca en `/sitemap.xml` y que su HTML inicial tenga el título y el canonical de la nota. No cierres las rutas nuevas con un 404 mientras puedan estar pendientes de esa regeneración.
 
 ## Con aaPanel (configuración actual del VPS)
 
@@ -66,17 +66,23 @@ El VPS usa **aaPanel**, que gestiona Nginx y los certificados por su cuenta:
   ```bash
   /www/server/nginx/sbin/nginx -t && /www/server/nginx/sbin/nginx -s reload
   ```
-- **Configuración del sitio:** Website → `tuvozlaboral.com` → Conf → Config file. Debe incluir `www.tuvozlaboral.com` en `server_name`, la redirección de `www`, las cabeceras de seguridad, la caché de `/assets/` y, sobre todo:
-  ```nginx
-  location / {
-      try_files $uri $uri/index.html /index.html;
-  }
-  ```
-  Usa `$uri/index.html` y no `$uri/`: con `$uri/`, una carpeta sin `index.html` (por ejemplo `derechos/`, que existe por las guías prerenderizadas) da «403 Forbidden», y `/derechos/slug` redirige a `/derechos/slug/`, una dirección distinta de la canónica.
-
+- **Configuración del sitio:** Website → `tuvozlaboral.com` → Conf → Config file. Conserva los certificados y la caché de recursos. Después de desplegar el nuevo build y confirmar que Cron lo actualiza, guarda una copia de la configuración actual y sustituye el antiguo `location /` por los bloques del archivo [tuvozlaboral-rutas.conf](nginx/tuvozlaboral-rutas.conf) dentro del servidor HTTPS. Valida con el binario de aaPanel antes de recargar. Si fallan pruebas públicas tras la recarga, restaura la copia de la configuración, valida y recarga de nuevo.
+  No uses un fallback general a `/index.html`. Una guía inexistente debe devolver 404, y las páginas protegidas, la búsqueda y las rutas de datos válidas conservan su navegación React sin usar los metadatos de Inicio.
   La sección **URL rewrite** del panel debe quedar vacía si el `location /` ya está en el archivo; si no, Nginx da un error por bloque duplicado.
 - **Certificados:** se emiten desde el panel (SSL → Let's Encrypt), no con Certbot. Al cambiar el SSL o los dominios, aaPanel regenera el archivo de configuración: revisa que conserve los cambios.
 - **Cabeceras propias:** lo que pongas en `/www/server/panel/vhost/nginx/extension/tuvozlaboral.com/*.conf` el panel no lo toca.
+
+### Comprobación pública tras el despliegue
+
+Sin iniciar sesión, verifica que cada URL publicada sirva su encabezado, canónica y entrada del sitemap. Usa dos o más rutas conocidas y pasa `--verificar-404` solo después de activar la configuración Nginx nueva. También puedes proteger un dato editorial esperado con `--contiene '/derechos/slug/=texto'`.
+
+```bash
+node scripts/verificar-publicacion.mjs --verificar-404 \
+  /derechos/salario-minimo-2027/ \
+  /derechos/el-comercio-minorista-vendio-mas-en-octubre-pero-cayo-el-empleo-temporal/
+```
+
+Prueba además en el navegador las calculadoras, el ingreso, la recuperación de contraseña y la moderación al entrar por enlace directo y recargar. Comprueba que las guías públicas conservan sus rutas y que una nueva publicación aparece en el HTML inicial y el sitemap tras el siguiente Cron, sin volver a desplegar a mano. Esta prueba no solicita la indexación ni garantiza la aprobación de AdSense.
 
 ## Configuración recomendada (Nginx sin panel)
 
@@ -137,10 +143,7 @@ server {
         add_header X-Frame-Options "DENY" always;
     }
 
-    # Rutas de la web: si no es un archivo, responde index.html.
-    location / {
-        try_files $uri $uri/index.html /index.html;
-    }
+    # Copia aquí los bloques de docs/nginx/tuvozlaboral-rutas.conf.
 }
 ```
 
@@ -181,6 +184,10 @@ Y esta debe redirigir (301) a `https://tuvozlaboral.com/`:
 ```bash
 curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" https://www.tuvozlaboral.com/
 ```
+
+Comprueba además que un slug de guía inexistente y una ruta arbitraria devuelvan **404**, que una guía real devuelva **200** con su propio título y canonical, que `/buscar?q=prima` y `/cuenta` conserven sus formularios, y que `/calculadoras/liquidacion` redirija a `/liquidacion/`. Para perfiles de empresas y experiencias, Nginx solo valida el patrón: un identificador con formato admitido pero inexistente lo resuelve React; para un 404 HTTP también allí hace falta validarlo en servidor.
+
+Si GitHub muestra PR #37 fusionado pero el artículo no aparece en el sitemap, verifica en aaPanel que el cron de despliegue esté activo y revisa `/www/wwwlogs/tuvozlaboral-despliegue.log`. Compara `git rev-parse HEAD` con `cat dist/.revision-publicada` y `node scripts/generar-sitemap.mjs --revision-editorial` con `cat dist/.revision-editorial`. Las huellas de `dist` solo se actualizan al promover un build válido.
 
 ## Variables al compilar
 

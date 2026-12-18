@@ -164,11 +164,11 @@ export default function Experiences() {
               <div className="mt-6">
                 {category || companyId || fromYear || toYear || searchQuery ? (
                   <EmptyState title="No hay experiencias con estos filtros" action={<button type="button" className="btn-secondary" onClick={() => { setParams({}); setQueryInput(''); }}>Quitar filtros</button>}>
-                    Prueba con otra búsqueda o amplía los criterios.
+                    Prueba con otro tema o quita los filtros. Si buscas por nombre o NIT, usa el <Link to="/empresas/" className="btn-link">catálogo de empresas</Link>.
                   </EmptyState>
                 ) : (
                   <EmptyState title="Todavía no hay experiencias publicadas" action={<Link to="/compartir/" className="btn-primary">Compartir una experiencia</Link>}>
-                    Cuando una experiencia supere la revisión, aparecerá aquí.
+                    Los relatos aparecen después de la revisión. Si necesitas orientación sobre lo que te pasó, consulta las <Link to="/derechos/" className="btn-link">guías laborales</Link>.
                   </EmptyState>
                 )}
               </div>

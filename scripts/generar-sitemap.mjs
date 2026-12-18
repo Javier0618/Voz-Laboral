@@ -88,6 +88,7 @@ if (soloRevision) {
 }
 
 if (!existsSync(out)) {
+  if (strict) throw new Error('No existe la salida del build');
   console.warn('[sitemap] No existe dist/: ejecuta primero vite build.');
   process.exit(0);
 }
@@ -246,6 +247,13 @@ const homeLinks = [...urls.keys()].filter((path) => path !== '/').map((path) => 
 // Escribir al final: el index.html original ya se utilizó como plantilla de las
 // guías y calculadoras pregeneradas.
 const homeTemplate = readFileSync(new URL('index.html', out), 'utf8');
+// Shell neutro (sin metadatos de portada) para las rutas SPA admitidas por Nginx.
+const spaTemplate = homeTemplate
+  .replace(/<meta (?:property="og:[^"]*"|name="(?:twitter:[^"]*|description)")[^>]*>\s*/gi, '')
+  .replace(/<title>[^<]*<\/title>/i, '<title>TuVozLaboral</title>');
+writeFileSync(new URL('spa.html', out), spaTemplate);
+writeFileSync(new URL('spa-privada.html', out),
+  spaTemplate.replace('</head>', '<meta name="robots" content="noindex, follow"></head>'));
 writeFileSync(new URL('index.html', out), htmlDeInicio(homeTemplate, homeLinks, site));
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
