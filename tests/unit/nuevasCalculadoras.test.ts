@@ -6,6 +6,14 @@ import { calcularSalarioNeto, calcularRetencionFuente } from '../../src/lib/sala
 import { VALORES_2026 } from '../../src/lib/liquidacion';
 
 describe('Cálculo de Prima de Servicios', () => {
+  it('suma el promedio mensual una sola vez y conserva el valor antes de redondear', () => {
+    const datos = { salarioBase: 2_100_000, diasSemestre: 180, incluyeAuxilioTransporte: false };
+    const r = calcularPrima({ ...datos, promedioVariables: 225_001 });
+    expect(r.basePrima).toBe(2_325_001);
+    expect(r.valorSinRedondear).toBe(1_162_500.50);
+    expect(r.valorPrima).toBe(1_162_501);
+    expect(r).toEqual(calcularPrima({ ...datos, totalVariables: 1_350_006 }));
+  });
   it.each([
     [180, 100_000, 1_050_000],
     [90, 200_000, 550_000],

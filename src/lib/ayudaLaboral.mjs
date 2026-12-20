@@ -15,13 +15,14 @@ export function etiquetaVerificacion({ updated_at, last_verified_at }) {
 
 export const ayudas = {
   '/calculadoras/prima': {
-    titulo: '¿Qué valor pongo si los recargos cambian cada mes?',
+    titulo: '¿Cómo obtengo mi promedio mensual?',
     textos: [
-      'Suma en pesos las horas extra, los recargos y las comisiones salariales del período. Deja por fuera el salario básico y el auxilio de transporte, que se calculan aparte.',
+      'Suma los pagos salariales variables de ambas quincenas de cada mes. Incluye horas extra, recargos, comisiones y bonificaciones que remuneran tu trabajo. El básico y el auxilio de transporte se calculan aparte.',
+      'Consulta con nómina cuáles bonificaciones constituyen salario y hasta qué fecha se incluyeron los pagos. Las bonificaciones ocasionales por mera liberalidad se excluyen. Si ya incluiste un pago en el promedio, cuéntalo una sola vez.',
       'Si acumulaste $600.000 en 180 días, el promedio es $100.000 al mes. Si acumulaste los mismos $600.000 en 90 días, el promedio es $200.000. En ambos casos esos pagos aportan $50.000 a la prima.',
     ],
     enlaces: [
-      ['Código Sustantivo del Trabajo · artículos 127 y 306', 'https://normograma.mintic.gov.co/mintic/compilacion/docs/codigo_sustantivo_trabajo.htm'],
+      ['Código Sustantivo del Trabajo · artículos 127, 128 y 306', 'https://normograma.mintic.gov.co/mintic/compilacion/docs/codigo_sustantivo_trabajo.htm'],
       ['Ministerio de Justicia · salario base y cálculo proporcional', 'https://www.minjusticia.gov.co/programas-co/LegalApp/Paginas/Como-liquidar-un-contrato-de-trabajo.aspx'],
     ],
   },

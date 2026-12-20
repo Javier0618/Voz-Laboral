@@ -23,14 +23,18 @@ const casos = [
 ] as const;
 
 describe('calculadoras: cómo se calcula y guía', () => {
-  it('prima usa el total en pesos y conserva por separado el promedio opcional', async () => {
+  it('prima parte del promedio mensual y mantiene el acumulado separado', async () => {
     render(<MemoryRouter><Prima /></MemoryRouter>);
     await screen.findByRole('heading', { name: 'Lee la guía sobre este tema' });
     const calcular = screen.getByRole('button', { name: 'Calcular prima' });
     const resultado = within(document.getElementById('resultado')!);
     fireEvent.change(screen.getByLabelText(/Salario básico mensual/), { target: { value: '2000000' } });
     fireEvent.change(screen.getByLabelText(/Te corresponde auxilio/), { target: { value: 'no' } });
-    const total = () => screen.getByLabelText(/Valor total de horas extra/);
+    const modoPromedio = screen.getByRole('radio', { name: 'Promedio mensual' });
+    const modoTotal = screen.getByRole('radio', { name: 'Total del período' });
+    expect(modoPromedio).toBeChecked();
+    fireEvent.click(modoTotal);
+    const total = () => screen.getByLabelText(/Valor total de pagos variables/);
     fireEvent.change(total(), { target: { value: '600.000' } });
     fireEvent.click(calcular);
     expect(resultado.getByText('+$100.000')).toBeVisible();
@@ -40,19 +44,59 @@ describe('calculadoras: cómo se calcula y guía', () => {
     fireEvent.click(calcular);
     expect(resultado.getByText('+$200.000')).toBeVisible();
     expect(resultado.getByText('$550.000')).toBeVisible();
-    const modo = screen.getByRole('checkbox', { name: 'Ya tengo el promedio mensual' });
-    fireEvent.click(modo);
+    fireEvent.click(modoPromedio);
     expect(resultado.queryByText('$550.000')).toBeNull();
-    const promedio = screen.getByLabelText(/Promedio mensual de horas extra/);
+    const promedio = screen.getByLabelText(/Promedio mensual de pagos variables/);
     expect(promedio).toHaveValue('');
     fireEvent.change(promedio, { target: { value: '200000' } });
     fireEvent.click(calcular);
     expect(resultado.getByText('$550.000')).toBeVisible();
-    fireEvent.click(modo);
+    fireEvent.click(modoTotal);
     expect(total()).toHaveValue('600.000');
     fireEvent.change(total(), { target: { value: '' } });
     fireEvent.click(calcular);
     expect(resultado.getByText('$500.000')).toBeVisible();
+  });
+
+  it('acepta un promedio con centavos y rechaza importes ambiguos', async () => {
+    render(<MemoryRouter><Prima /></MemoryRouter>);
+    await screen.findByRole('heading', { name: 'Lee la guía sobre este tema' });
+    const calcular = screen.getByRole('button', { name: 'Calcular prima' });
+    const resultado = within(document.getElementById('resultado')!);
+    fireEvent.change(screen.getByLabelText(/Salario básico mensual/), { target: { value: '2000000' } });
+    fireEvent.change(screen.getByLabelText(/Te corresponde auxilio/), { target: { value: 'no' } });
+    const promedio = screen.getByLabelText(/Promedio mensual de pagos variables/);
+    fireEvent.change(promedio, { target: { value: '200.000,50' } });
+    fireEvent.blur(promedio);
+    fireEvent.click(calcular);
+    expect(resultado.getByText('+$200.000,50')).toBeVisible();
+    expect(resultado.getByText('$1.100.000,25')).toBeVisible();
+    fireEvent.change(promedio, { target: { value: '2,0,000' } });
+    fireEvent.click(calcular);
+    expect(promedio).toHaveAttribute('aria-invalid', 'true');
+    expect(resultado.queryByText('Valor total de la prima')).toBeNull();
+  });
+
+  it('suma por mes los extras y bonos salariales del período seleccionado', async () => {
+    render(<MemoryRouter><Prima /></MemoryRouter>);
+    await screen.findByRole('heading', { name: 'Lee la guía sobre este tema' });
+    const calcular = screen.getByRole('button', { name: 'Calcular prima' });
+    const resultado = within(document.getElementById('resultado')!);
+    fireEvent.change(screen.getByLabelText(/Salario básico mensual/), { target: { value: '2000000' } });
+    fireEvent.change(screen.getByLabelText(/Te corresponde auxilio/), { target: { value: 'no' } });
+    fireEvent.click(screen.getByLabelText('Mes a mes'));
+    fireEvent.change(screen.getByLabelText(/Enero · Horas extra/), { target: { value: '400000' } });
+    fireEvent.change(screen.getByLabelText(/Junio · Bonificaciones/), { target: { value: '200000' } });
+    fireEvent.click(calcular);
+    expect(resultado.getByText('+$100.000')).toBeVisible();
+    expect(resultado.getByText('$1.050.000')).toBeVisible();
+    expect(resultado.getByText(/Hay meses sin importes/)).toBeVisible();
+    fireEvent.click(screen.getByLabelText(/Segundo semestre/));
+    expect(screen.getByLabelText(/Julio · Horas extra/)).toHaveValue('');
+    fireEvent.click(calcular);
+    expect(resultado.getByText('$1.000.000')).toBeVisible();
+    fireEvent.click(screen.getByLabelText(/Primer semestre/));
+    expect(screen.getByLabelText(/Junio · Bonificaciones/)).toHaveValue('200.000');
   });
 
   it.each(casos)('%s muestra la fórmula y enlaza a su guía sin calcular antes', async (_n, Page, guia) => {

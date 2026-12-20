@@ -9,28 +9,53 @@ import { CalculatorGuideLinks } from '../../components/CalculatorGuideLinks';
 import { ComoSeCalcula } from '../../components/ComoSeCalcula';
 import { AyudaLaboral } from '../../components/AyudaLaboral';
 
-const pesos = (n: number) => `$${Math.round(n).toLocaleString('es-CO')}`;
+const pesos = (n: number) => '$' + n.toLocaleString('es-CO', {
+  minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2,
+});
 const soloDigitos = (s: string) => s.replace(/\D/g, '');
 const conMiles = (s: string) => (s ? Number(s).toLocaleString('es-CO') : '');
+const meses = {
+  primer: ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio'],
+  segundo: ['Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'],
+};
+const modos = { promedio: 'Promedio mensual', total: 'Total del período', meses: 'Mes a mes' } as const;
+type Modo = keyof typeof modos;
+
+// El promedio puede venir con centavos. Nunca convertir «123,50» en «12.350».
+function leerPromedio(valor: string) {
+  const limpio = valor.trim().replace(/^\$\s*/, '');
+  if (!limpio) return 0;
+  if (/^\d+\.\d{1,2}$/.test(limpio)) return Number(limpio);
+  if (!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(limpio)) return NaN;
+  return Number(limpio.replaceAll('.', '').replace(',', '.'));
+}
 
 export default function PrimaPage() {
   const [salario, setSalario] = useState('');
   const [totalVariables, setTotalVariables] = useState('');
   const [promedioVariables, setPromedioVariables] = useState('');
-  const [usarPromedio, setUsarPromedio] = useState(false);
+  const [modo, setModo] = useState<Modo>('promedio');
+  const [pagos, setPagos] = useState<Record<string, string>>({});
   const [dias, setDias] = useState('180');
   const [auxilio, setAuxilio] = useState<'auto' | 'si' | 'no'>('auto');
   const [semestre, setSemestre] = useState<'primer' | 'segundo'>('primer');
   const [anio, setAnio] = useState<number>(ULTIMO_ANIO);
   const [resultado, setResultado] = useState<ResultadoPrima | null>(null);
+  const promedio = leerPromedio(promedioVariables);
+  const filas = meses[semestre].map(mes => {
+    const clave = `${anio}-${mes}`;
+    return { mes, extras: clave + '-extras', bonos: clave + '-bonos' };
+  });
+  const totalMeses = filas.reduce((suma, f) => suma + Number(pagos[f.extras] || 0) + Number(pagos[f.bonos] || 0), 0);
+  const acumulado = modo === 'meses' ? totalMeses : Number(totalVariables);
+  const incompleto = modo === 'meses' && dias === '180' && filas.some(f => !pagos[f.extras] && !pagos[f.bonos]);
 
   function calcular(e: React.FormEvent) {
     e.preventDefault();
+    if (modo === 'promedio' && !Number.isFinite(promedio)) return;
     const datos: DatosPrima = {
       salarioBase: Number(salario || 0),
-      ...(usarPromedio
-        ? { promedioVariables: Number(promedioVariables) }
-        : { totalVariables: Number(totalVariables) }),
+      ...(modo === 'promedio' ? { promedioVariables: promedio } : { totalVariables: acumulado }),
       diasSemestre: Number(dias),
       incluyeAuxilioTransporte: auxilio === 'auto' ? undefined : auxilio === 'si',
     };
@@ -41,7 +66,7 @@ export default function PrimaPage() {
   return (
     <div className="page py-10">
       <PageHeader title="Calculadora de Prima de Servicios" sharePath="/calculadoras/prima/">
-        Estima tu prima de junio o diciembre. Ingresa el salario básico mensual y el valor acumulado de los pagos variables del período que vas a liquidar.
+        Estima tu prima de junio o diciembre con tu salario básico y el promedio mensual de pagos variables. Si solo tienes tus comprobantes, puedes sumar los valores mes a mes.
       </PageHeader>
 
       <div className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
@@ -94,42 +119,71 @@ export default function PrimaPage() {
             )}
           </Field>
 
-          <div>
-            <Field
-              label={usarPromedio
-                ? 'Promedio mensual de horas extra, recargos y comisiones'
-                : 'Valor total de horas extra, recargos y comisiones del período'}
-              optional
-              hint={usarPromedio
-                ? 'Escribe el promedio de un mes en pesos. Se sumará directamente al salario básico mensual.'
-                : 'Suma los importes en pesos de tus comprobantes de nómina para los días que vas a liquidar. La calculadora obtiene el promedio mensual.'}
-            >
-              {(p) => (
-                <input
-                  {...p}
-                  inputMode="numeric"
-                  className="input"
-                  placeholder="$ 0"
-                  value={conMiles(usarPromedio ? promedioVariables : totalVariables)}
-                  onChange={(e) => {
-                    const monto = soloDigitos(e.target.value);
-                    if (usarPromedio) setPromedioVariables(monto);
-                    else setTotalVariables(monto);
-                    setResultado(null);
-                  }}
-                />
-              )}
-            </Field>
-            <label className="mt-2 flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                className="h-4 w-4 accent-teal"
-                checked={usarPromedio}
-                onChange={(e) => { setUsarPromedio(e.target.checked); setResultado(null); }}
-              />
-              Ya tengo el promedio mensual
-            </label>
-          </div>
+          <fieldset className="min-w-0">
+            <legend className="label">¿Cómo quieres ingresar los pagos variables?</legend>
+            <div className="mb-4 mt-2 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+              {(Object.keys(modos) as Modo[]).map(opcion => (
+                <label key={opcion} className="flex items-center gap-2">
+                  <input type="radio" name="modoVariables" className="h-4 w-4 accent-teal"
+                    checked={modo === opcion} onChange={() => { setModo(opcion); setResultado(null); }} />
+                  {modos[opcion]}
+                </label>
+              ))}
+            </div>
+            {modo === 'meses' ? (
+              <div className="rounded-lg border border-line bg-mist p-3 sm:p-4">
+                <p className="text-sm text-slate">Suma las dos quincenas de cada mes. Incluye en la primera columna las horas extra, los recargos y las comisiones. En la segunda, solo las bonificaciones salariales.</p>
+                <div className="mt-3 grid grid-cols-[auto_1fr_1fr] items-center gap-2 text-xs sm:text-sm">
+                  <strong>Mes</strong><strong>Extras y otros</strong><strong>Bonificaciones</strong>
+                  {filas.map(f => (
+                    <div key={f.mes} className="contents">
+                      <span>{f.mes}</span>
+                      {[f.extras, f.bonos].map(clave => (
+                        <input key={clave} className="input min-w-0 px-2 text-right tabular-nums" inputMode="numeric"
+                          aria-label={`${f.mes} · ${clave === f.extras ? 'Horas extra, recargos y comisiones' : 'Bonificaciones salariales'}`}
+                          placeholder="$ 0" value={conMiles(pagos[clave])}
+                          onChange={e => {
+                            setPagos({ ...pagos, [clave]: soloDigitos(e.target.value) });
+                            setResultado(null);
+                          }} />
+                      ))}
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-3 flex justify-between gap-2 border-t border-line pt-3 text-sm font-semibold">
+                  <span>Total del período</span><span>{pesos(totalMeses)}</span>
+                </p>
+                <p className="hint">Las casillas vacías cuentan como cero. Comprueba el corte de la última quincena con nómina.</p>
+              </div>
+            ) : (
+              <Field
+                label={modo === 'promedio' ? 'Promedio mensual de pagos variables' : 'Valor total de pagos variables del período'}
+                optional
+                hint={modo === 'promedio' ? 'Escribe el promedio de un mes. Se suma una sola vez a la base mensual.' : 'Suma los pagos variables de todos los días que vas a liquidar. Calcularemos el promedio mensual.'}
+                error={modo === 'promedio' && !Number.isFinite(promedio) ? 'Escribe un importe en pesos, por ejemplo 250.000,50.' : undefined}
+              >
+                {p => (
+                  <input {...p} key={modo} inputMode={modo === 'promedio' ? 'decimal' : 'numeric'}
+                    className="input" placeholder="$ 0" maxLength={20}
+                    value={modo === 'promedio' ? promedioVariables : conMiles(totalVariables)}
+                    onChange={e => {
+                      if (modo === 'promedio') setPromedioVariables(e.target.value);
+                      else setTotalVariables(soloDigitos(e.target.value));
+                      setResultado(null);
+                    }}
+                    onBlur={() => {
+                      if (modo === 'promedio' && promedioVariables && Number.isFinite(promedio)) {
+                        setPromedioVariables(promedio.toLocaleString('es-CO', { maximumFractionDigits: 2 }));
+                      }
+                    }} />
+                )}
+              </Field>
+            )}
+            <p className="hint">
+              {modo !== 'meses' && 'Incluye horas extra, recargos, comisiones y bonificaciones que constituyan salario. '}
+              El básico y el auxilio de transporte van aparte.
+            </p>
+          </fieldset>
 
           <Field
             label="¿Te corresponde auxilio de transporte?"
@@ -189,8 +243,8 @@ export default function PrimaPage() {
                   <div className="flex justify-between gap-4 text-sm">
                     <dt className="text-slate">
                       Promedio mensual de pagos variables
-                      {!usarPromedio && (
-                        <span className="mt-1 block text-xs">{pesos(Number(totalVariables))} del período × 30 ÷ {resultado.diasCalculados} días</span>
+                      {modo !== 'promedio' && (
+                        <span className="mt-1 block text-xs">{pesos(acumulado)} del período × 30 ÷ {resultado.diasCalculados} días</span>
                       )}
                     </dt>
                     <dd className="tabular-nums">+{pesos(resultado.promedioVariables)}</dd>
@@ -212,14 +266,17 @@ export default function PrimaPage() {
                 </div>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t-2 border-ink pt-4">
                   <dt className="font-serif text-xl">Valor total de la prima</dt>
-                  <dd className="font-serif text-3xl font-semibold tabular-nums text-teal-strong">{pesos(resultado.valorPrima)}</dd>
+                  <dd className="font-serif text-3xl font-semibold tabular-nums text-teal-strong">{pesos(resultado.valorSinRedondear)}</dd>
                 </div>
               </dl>
 
               <div className="mt-6 space-y-3">
                 <p className="text-xs text-slate">Cálculo de la prima · {resultado.detalle}. {resultado.norma}.</p>
-                {!Number.isInteger(resultado.promedioVariables) && (
-                  <p className="text-xs text-slate">Los importes se muestran redondeados. La prima se calcula con el promedio sin redondear.</p>
+                {!Number.isInteger(resultado.valorSinRedondear) && (
+                  <p className="text-sm text-slate">Al peso más cercano, <strong>{pesos(resultado.valorPrima)}</strong>. La prima se calcula sin redondear el promedio mensual.</p>
+                )}
+                {incompleto && (
+                  <p className="text-sm text-slate">Hay meses sin importes. El cálculo de 180 días divide el acumulado entre seis aunque falten pagos por registrar.</p>
                 )}
                 <Alert tone="info" title="Plazo y obligatoriedad legal">
                   La prima de servicios equivale a un mes de salario por año trabajado (o proporcional) y no constituye salario.
@@ -253,7 +310,7 @@ export default function PrimaPage() {
         <p><strong>Prima = base × días trabajados en el semestre ÷ 360</strong></p>
         <ul>
           <li><strong>Base mensual.</strong> Suma el salario básico, el promedio mensual de pagos variables salariales y el auxilio de transporte cuando corresponda.</li>
-          <li><strong>Pagos variables.</strong> El promedio mensual se obtiene multiplicando el total del período por 30 y dividiendo entre los días liquidados. Si eliges ingresar el promedio, se usa directamente.</li>
+          <li><strong>Pagos variables.</strong> Usa directamente el promedio mensual. Si ingresas totales, se multiplican por 30 y se dividen entre los días liquidados. Para 180 días equivale a dividir el total entre seis.</li>
           <li><strong>Días.</strong> Usa 180 por semestre completo. Si trabajaste una fracción, incluye solo los pagos y los días de esa fracción.</li>
           <li><strong>Auxilio de transporte.</strong> Revisa si te corresponde y ajusta la selección según tus comprobantes.</li>
         </ul>
