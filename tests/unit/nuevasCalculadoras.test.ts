@@ -6,6 +6,30 @@ import { calcularSalarioNeto, calcularRetencionFuente } from '../../src/lib/sala
 import { VALORES_2026 } from '../../src/lib/liquidacion';
 
 describe('Cálculo de Prima de Servicios', () => {
+  it.each([
+    [180, 100_000, 1_050_000],
+    [90, 200_000, 550_000],
+    [45, 400_000, 300_000],
+  ])('convierte el acumulado a promedio para %i días sin volver a prorratearlo', (diasSemestre, promedioVariables, prima) => {
+    const datos = { salarioBase: 2_000_000, diasSemestre, incluyeAuxilioTransporte: false };
+    const total = calcularPrima({ ...datos, totalVariables: 600_000 });
+    expect(total.promedioVariables).toBe(promedioVariables);
+    expect(total.valorPrima).toBe(prima);
+    expect(total).toEqual(calcularPrima({ ...datos, promedioVariables }));
+  });
+
+  it('solo redondea al final con meses parciales', () => {
+    const r = calcularPrima({ salarioBase: 2_000_000, totalVariables: 100_000, diasSemestre: 137, incluyeAuxilioTransporte: false });
+    expect(r.promedioVariables).toBeCloseTo(21_897.81);
+    expect(r.valorPrima).toBe(769_444); // Redondear primero el promedio daría 769.445.
+  });
+
+  it('no divide por cero ni asigna prima a un período sin días', () => {
+    const r = calcularPrima({ salarioBase: 2_000_000, totalVariables: 600_000, diasSemestre: 0 });
+    expect(r.promedioVariables).toBe(0);
+    expect(r.valorPrima).toBe(0);
+  });
+
   it('calcula la prima semestral completa para salario mínimo con auxilio de transporte', () => {
     const res = calcularPrima({
       salarioBase: VALORES_2026.salarioMinimo,

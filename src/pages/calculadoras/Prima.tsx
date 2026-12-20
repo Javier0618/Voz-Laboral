@@ -7,6 +7,7 @@ import { CalcSharePrompt } from '../../components/CalcSharePrompt';
 import { PrintButton } from '../../components/PrintButton';
 import { CalculatorGuideLinks } from '../../components/CalculatorGuideLinks';
 import { ComoSeCalcula } from '../../components/ComoSeCalcula';
+import { AyudaLaboral } from '../../components/AyudaLaboral';
 
 const pesos = (n: number) => `$${Math.round(n).toLocaleString('es-CO')}`;
 const soloDigitos = (s: string) => s.replace(/\D/g, '');
@@ -14,7 +15,9 @@ const conMiles = (s: string) => (s ? Number(s).toLocaleString('es-CO') : '');
 
 export default function PrimaPage() {
   const [salario, setSalario] = useState('');
-  const [variables, setVariables] = useState('');
+  const [totalVariables, setTotalVariables] = useState('');
+  const [promedioVariables, setPromedioVariables] = useState('');
+  const [usarPromedio, setUsarPromedio] = useState(false);
   const [dias, setDias] = useState('180');
   const [auxilio, setAuxilio] = useState<'auto' | 'si' | 'no'>('auto');
   const [semestre, setSemestre] = useState<'primer' | 'segundo'>('primer');
@@ -25,7 +28,9 @@ export default function PrimaPage() {
     e.preventDefault();
     const datos: DatosPrima = {
       salarioBase: Number(salario || 0),
-      promedioVariables: Number(variables || 0),
+      ...(usarPromedio
+        ? { promedioVariables: Number(promedioVariables) }
+        : { totalVariables: Number(totalVariables) }),
       diasSemestre: Number(dias),
       incluyeAuxilioTransporte: auxilio === 'auto' ? undefined : auxilio === 'si',
     };
@@ -36,7 +41,7 @@ export default function PrimaPage() {
   return (
     <div className="page py-10">
       <PageHeader title="Calculadora de Prima de Servicios" sharePath="/calculadoras/prima/">
-        Estima tu prima de junio o diciembre. El cálculo usa el salario, los pagos salariales variables y los días efectivamente trabajados; puedes ajustar si recibes auxilio de transporte.
+        Estima tu prima de junio o diciembre. Ingresa el salario básico mensual y el valor acumulado de los pagos variables del período que vas a liquidar.
       </PageHeader>
 
       <div className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
@@ -89,25 +94,42 @@ export default function PrimaPage() {
             )}
           </Field>
 
-          <Field
-            label="Promedio mensual de horas extra, recargos y comisiones"
-            optional
-            hint="Promedio de los ingresos salariales variables devengados en el semestre."
-          >
-            {(p) => (
+          <div>
+            <Field
+              label={usarPromedio
+                ? 'Promedio mensual de horas extra, recargos y comisiones'
+                : 'Valor total de horas extra, recargos y comisiones del período'}
+              optional
+              hint={usarPromedio
+                ? 'Escribe el promedio de un mes en pesos. Se sumará directamente al salario básico mensual.'
+                : 'Suma los importes en pesos de tus comprobantes de nómina para los días que vas a liquidar. La calculadora obtiene el promedio mensual.'}
+            >
+              {(p) => (
+                <input
+                  {...p}
+                  inputMode="numeric"
+                  className="input"
+                  placeholder="$ 0"
+                  value={conMiles(usarPromedio ? promedioVariables : totalVariables)}
+                  onChange={(e) => {
+                    const monto = soloDigitos(e.target.value);
+                    if (usarPromedio) setPromedioVariables(monto);
+                    else setTotalVariables(monto);
+                    setResultado(null);
+                  }}
+                />
+              )}
+            </Field>
+            <label className="mt-2 flex items-center gap-2 text-sm">
               <input
-                {...p}
-                inputMode="numeric"
-                className="input"
-                placeholder="$ 0"
-                value={conMiles(variables)}
-                onChange={(e) => {
-                  setVariables(soloDigitos(e.target.value));
-                  setResultado(null);
-                }}
+                type="checkbox"
+                className="h-4 w-4 accent-teal"
+                checked={usarPromedio}
+                onChange={(e) => { setUsarPromedio(e.target.checked); setResultado(null); }}
               />
-            )}
-          </Field>
+              Ya tengo el promedio mensual
+            </label>
+          </div>
 
           <Field
             label="¿Te corresponde auxilio de transporte?"
@@ -160,27 +182,45 @@ export default function PrimaPage() {
 
               <dl className="mt-6 space-y-3">
                 <div className="flex justify-between gap-4 text-sm">
-                  <dt className="text-slate">Base para liquidar</dt>
-                  <dd className="tabular-nums font-semibold">{pesos(resultado.basePrima)}</dd>
+                  <dt className="text-slate">Salario básico mensual</dt>
+                  <dd className="tabular-nums">{pesos(Number(salario))}</dd>
                 </div>
+                {resultado.promedioVariables > 0 && (
+                  <div className="flex justify-between gap-4 text-sm">
+                    <dt className="text-slate">
+                      Promedio mensual de pagos variables
+                      {!usarPromedio && (
+                        <span className="mt-1 block text-xs">{pesos(Number(totalVariables))} del período × 30 ÷ {resultado.diasCalculados} días</span>
+                      )}
+                    </dt>
+                    <dd className="tabular-nums">+{pesos(resultado.promedioVariables)}</dd>
+                  </div>
+                )}
                 {resultado.auxilioTransporte > 0 && (
-                  <div className="flex justify-between gap-4 text-xs text-slate">
-                    <dt>Incluye auxilio de transporte</dt>
+                  <div className="flex justify-between gap-4 text-sm">
+                    <dt className="text-slate">Auxilio de transporte</dt>
                     <dd className="tabular-nums">+{pesos(resultado.auxilioTransporte)}</dd>
                   </div>
                 )}
+                <div className="flex justify-between gap-4 border-t border-line pt-3 text-sm">
+                  <dt className="font-semibold">Base mensual para liquidar</dt>
+                  <dd className="tabular-nums font-semibold">{pesos(resultado.basePrima)}</dd>
+                </div>
                 <div className="flex justify-between gap-4 text-sm">
                   <dt className="text-slate">Días tenidos en cuenta</dt>
                   <dd className="tabular-nums">{resultado.diasCalculados} de 180 días</dd>
                 </div>
-                <div className="flex items-baseline justify-between gap-4 border-t-2 border-ink pt-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t-2 border-ink pt-4">
                   <dt className="font-serif text-xl">Valor total de la prima</dt>
                   <dd className="font-serif text-3xl font-semibold tabular-nums text-teal-strong">{pesos(resultado.valorPrima)}</dd>
                 </div>
               </dl>
 
               <div className="mt-6 space-y-3">
-                <p className="text-xs text-slate">Fórmula: {resultado.detalle}. Respaldo: {resultado.norma}.</p>
+                <p className="text-xs text-slate">Cálculo de la prima · {resultado.detalle}. {resultado.norma}.</p>
+                {!Number.isInteger(resultado.promedioVariables) && (
+                  <p className="text-xs text-slate">Los importes se muestran redondeados. La prima se calcula con el promedio sin redondear.</p>
+                )}
                 <Alert tone="info" title="Plazo y obligatoriedad legal">
                   La prima de servicios equivale a un mes de salario por año trabajado (o proporcional) y no constituye salario.
                   Debe pagarse a más tardar el {resultado.fechaLimitePago}. Los trabajadores de servicio doméstico también tienen derecho (Ley 1788 de 2016).
@@ -203,6 +243,7 @@ export default function PrimaPage() {
         </section>
       </div>
 
+      <AyudaLaboral path="/calculadoras/prima" />
       <ComoSeCalcula>
         <p>
           La prima de servicios equivale a un mes de salario por cada año trabajado y se paga en dos partes: la primera a más tardar el 30
@@ -211,9 +252,10 @@ export default function PrimaPage() {
         <h3>La fórmula</h3>
         <p><strong>Prima = base × días trabajados en el semestre ÷ 360</strong></p>
         <ul>
-          <li><strong>Base:</strong> tu salario más el promedio de pagos variables (horas extra, recargos, comisiones).</li>
-          <li><strong>Auxilio de transporte:</strong> se incluye cuando corresponde legalmente; el límite salarial por sí solo no garantiza que se reconozca en todos los casos. Puedes ajustar la selección.</li>
-          <li><strong>Días:</strong> hasta 180 por semestre. Si entraste a mitad de semestre, se cuenta solo el tiempo trabajado.</li>
+          <li><strong>Base mensual.</strong> Suma el salario básico, el promedio mensual de pagos variables salariales y el auxilio de transporte cuando corresponda.</li>
+          <li><strong>Pagos variables.</strong> El promedio mensual se obtiene multiplicando el total del período por 30 y dividiendo entre los días liquidados. Si eliges ingresar el promedio, se usa directamente.</li>
+          <li><strong>Días.</strong> Usa 180 por semestre completo. Si trabajaste una fracción, incluye solo los pagos y los días de esa fracción.</li>
+          <li><strong>Auxilio de transporte.</strong> Revisa si te corresponde y ajusta la selección según tus comprobantes.</li>
         </ul>
         <h3>Ejemplo</h3>
         <p>
