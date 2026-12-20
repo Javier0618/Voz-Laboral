@@ -22,7 +22,7 @@ export default function Companies() {
     setPageMeta({
       title: `Empresas · ${brand.name}`,
       description:
-        'Busca empresas de Colombia por nombre, sigla o NIT. Lee experiencias laborales contadas con un alias y sugiere empresas que falten en el catálogo.',
+        'Busca empresas de Colombia por nombre, sigla o NIT. Comprueba si hay relatos publicados y sugiere empresas que falten en el catálogo.',
       path: '/empresas',
       type: 'website',
     });
@@ -45,7 +45,7 @@ export default function Companies() {
   return (
     <div className="page py-10">
       <PageHeader title="Empresas">
-        Busca por nombre comercial, razón social, sigla o NIT completo. El NIT solo se usa para encontrar la empresa: no se muestra. Si la empresa no aparece, puedes sugerirla para que el equipo la revise antes de
+        El catálogo incluye empresas sin experiencias publicadas. Busca por nombre comercial, razón social, sigla o NIT completo. El NIT solo se usa para encontrar la empresa: no se muestra. Si la empresa no aparece, puedes sugerirla para que el equipo la revise antes de
         incluirla.
       </PageHeader>
 

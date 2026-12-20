@@ -27,7 +27,7 @@ export default function Experiences() {
     setPageMeta({
       title: `Experiencias laborales · ${brand.name}`,
       description:
-        'Experiencias buenas, malas y mixtas sobre empresas de Colombia, publicadas tras moderación y contadas con un alias.',
+        'Consulta los relatos disponibles por empresa y tema o comparte tu propia experiencia laboral.',
       path: '/experiencias',
       type: 'website',
     });
@@ -60,8 +60,8 @@ export default function Experiences() {
   return (
     <div className="page py-10">
       <PageHeader title="Experiencias">
-        Lo que cuentan quienes trabajan en empresas de Colombia: experiencias buenas, malas y mixtas, publicadas tras la moderación. Cada
-        una refleja la vivencia de quien la escribe: no verificamos los hechos. Para saber qué dice la ley sobre cada tema, consulta las{' '}
+        Aquí puedes compartir lo que viviste y filtrar los relatos disponibles. La moderación comprueba las reglas de publicación.
+        No verifica los hechos de cada relato. Si necesitas orientación, consulta las{' '}
         <Link to="/derechos/" className="btn-link">guías laborales</Link>.
       </PageHeader>
 
@@ -162,7 +162,7 @@ export default function Experiences() {
               <div className="max-w-3xl">{filteredData.map((exp) => <ExperienceItem key={exp.id} exp={exp} />)}</div>
             ) : (
               <div className="mt-6">
-                {category || companyId || fromYear || toYear || searchQuery ? (
+                {category || tone || companyId || fromYear || toYear || searchQuery || page > 1 ? (
                   <EmptyState title="No hay experiencias con estos filtros" action={<button type="button" className="btn-secondary" onClick={() => { setParams({}); setQueryInput(''); }}>Quitar filtros</button>}>
                     Prueba con otro tema o quita los filtros. Si buscas por nombre o NIT, usa el <Link to="/empresas/" className="btn-link">catálogo de empresas</Link>.
                   </EmptyState>

@@ -1,3 +1,4 @@
+import { AyudaLaboral } from '../../components/AyudaLaboral';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { calcularPorDias, calcularTurnos, type DiaDescanso, type Turno } from '../../lib/nomina';
@@ -144,6 +145,7 @@ export default function PorDias() {
         </section>
       </div>
 
+      <AyudaLaboral path="/calculadoras/por-dias" />
       <ComoSeCalcula>
         <h3>Pago de las jornadas</h3>
         <p>

@@ -1,3 +1,4 @@
+import { AyudaLaboral } from '../../components/AyudaLaboral';
 // Calculadora por turnos: operativos (5×2, 6×1) y vigilantes (2×2, 3×3, 4×2).
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -174,6 +175,7 @@ export default function TurnosPage({ tipo }: { tipo: Tipo }) {
         </section>
       </div>
 
+      {vig && <AyudaLaboral path="/calculadoras/vigilantes" />}
       <ComoSeCalcula>
         <h3>Cómo se clasifica cada hora</h3>
         <p>

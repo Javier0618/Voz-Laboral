@@ -61,7 +61,7 @@ async function get(path, init) {
 const strict = process.env.SITEMAP_REQUIRE_DATA === '1';
 const soloRevision = process.argv.includes('--revision-editorial');
 const camposRevision = 'slug,updated_at,published_at';
-const camposGuia = `${camposRevision},title,summary,content,cover_url,cover_alt,last_verified_at,content_kind`;
+const camposGuia = `${camposRevision},title,summary,content,cover_url,cover_alt,last_verified_at,content_kind,legal_resource_sources(label,publisher,url,accessed_at)`;
 
 async function obtenerGuias(campos) {
   const filas = [];

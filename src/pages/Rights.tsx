@@ -2,6 +2,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useEffect, useMemo } from 'react';
 import { getLegalResource, listCategories, listLegalResources, listPublicGuideOrder, registerGuideView, type Category, type LegalResource, type PublicGuideOrder } from '../lib/api';
 import { formatDate, todayLocal } from '../lib/format';
+import { etiquetaVerificacion } from '../lib/ayudaLaboral.mjs';
 import { guideOutline, plainText, readingMinutes } from '../lib/guide';
 import { setPageMeta } from '../lib/meta';
 import { brand } from '../config/brand';
@@ -42,7 +43,7 @@ function GuideMeta({ guide, className = '' }: { guide: LegalResource; className?
       {guide.content_kind !== 'informativa' && guide.last_verified_at && (
         <>
           <span aria-hidden="true">·</span>
-          <span>Verificada el {formatDate(guide.last_verified_at)}</span>
+          <span>{etiquetaVerificacion(guide)} · {formatDate(guide.last_verified_at)}</span>
         </>
       )}
     </p>
@@ -254,7 +255,7 @@ function FeaturedGuides({ guides }: { guides: LegalResource[] }) {
               <span className="font-serif text-lg leading-snug text-ink group-hover:underline group-hover:decoration-teal/60">{g.title}</span>
               <span className="mt-1 line-clamp-2 text-sm text-slate">{g.summary}</span>
               {g.content_kind !== 'informativa' && g.last_verified_at && (
-                <span className="mt-auto pt-3 text-xs font-medium text-slate">Verificada el {formatDate(g.last_verified_at)}</span>
+                <span className="mt-auto pt-3 text-xs font-medium text-slate">{etiquetaVerificacion(g)} · {formatDate(g.last_verified_at)}</span>
               )}
             </Link>
           </li>
@@ -424,7 +425,12 @@ export function RightsArticle() {
     ...others.filter((g) => g.category_slug === data.category_slug && !sameTema.includes(g)),
     ...others.filter((g) => g.category_slug !== data.category_slug && !sameTema.includes(g)),
   ].slice(0, 3);
-  const sources = data.legal_resource_sources ?? [];
+  const sources = (data.legal_resource_sources ?? []).filter((s) => {
+    try {
+      const url = new URL(s.url);
+      return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password && s.label.trim();
+    } catch { return false; }
+  });
 
   return (
     <article>
@@ -464,7 +470,7 @@ export function RightsArticle() {
             )}
             {data.content_kind !== 'informativa' && data.last_verified_at && (
               <div>
-                <dt className="text-slate">Verificada contra la fuente oficial</dt>
+                <dt className="text-slate">{etiquetaVerificacion(data)}</dt>
                 <dd className="mt-0.5 font-semibold">{formatDate(data.last_verified_at)}</dd>
               </div>
             )}
@@ -497,7 +503,7 @@ export function RightsArticle() {
                         {s.label}
                         <span className="sr-only"> (se abre en otra pestaña)</span>
                       </a>
-                      <span className="mt-0.5 block text-sm text-slate">{s.publisher}. Consultada el {formatDate(s.accessed_at)}.</span>
+                      <span className="mt-0.5 block text-sm text-slate">{s.publisher}.{s.accessed_at && <> Consulta registrada el {formatDate(s.accessed_at)}.</>}</span>
                     </span>
                   </li>
                 ))}

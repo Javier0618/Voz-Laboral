@@ -1,4 +1,4 @@
-// Portada: orden guías → experiencias → calculadoras; sin experiencias invita a contar la primera.
+// Portada centrada en tareas y con comunidad según disponibilidad.
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -20,15 +20,19 @@ import Home from '../../src/pages/Home';
 const headings = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
 
 describe('portada', () => {
-  it('sin experiencias invita a ser de los primeros, con las guías antes y las calculadoras después', async () => {
+  it('sin experiencias invita a ser de los primeros, después de las herramientas y las guías', async () => {
     experiences.list = [];
     render(<MemoryRouter><Home /></MemoryRouter>);
     expect(await screen.findByRole('heading', { name: 'Sé de las primeras personas en contar' })).toBeTruthy();
     expect(screen.getByRole('link', { name: /Compartir mi experiencia/ }).getAttribute('href')).toBe('/compartir/');
     expect(screen.getByRole('link', { name: /Enviar por WhatsApp/ }).getAttribute('href')).toMatch(/^https:\/\/wa\.me\//);
     const h = headings();
-    expect(h.indexOf('Sé de las primeras personas en contar')).toBe(h.indexOf('Guías laborales') + 1);
-    expect(h.indexOf('Calculadoras laborales')).toBe(h.indexOf('Sé de las primeras personas en contar') + 1);
+    expect(h.indexOf('Calculadoras laborales')).toBeGreaterThanOrEqual(0);
+    expect(h.indexOf('Guías laborales')).toBeGreaterThan(h.indexOf('Calculadoras laborales'));
+    expect(h.indexOf('Sé de las primeras personas en contar')).toBeGreaterThan(h.indexOf('Guías laborales'));
+    expect(screen.getByRole('link', { name: 'Revisar mi pago' })).toHaveAttribute('href', '/herramientas/diagnostico/');
+    expect(screen.queryByText(/Experiencia de ejemplo/)).toBeNull();
+    expect(document.querySelector('a[href*="experiencias/?categoria"]')).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Lo que cuentan quienes trabajan ahí' })).toBeNull();
   });
 

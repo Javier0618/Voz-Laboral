@@ -21,20 +21,20 @@ export default function Home() {
   }, []);
 
   const recent = useAsync(() => (notConfigured ? Promise.resolve([]) : listExperiences({ pageSize: 3 })), []);
-  const empty = !recent.loading && !recent.error && recent.data?.length === 0;
+  const empty = !notConfigured && !recent.loading && !recent.error && recent.data?.length === 0;
   return (
     <>
       <Hero />
       {notConfigured && (
         <div className="page mt-10"><ConfigNotice /></div>
       )}
-      {/* Orden: guías (con temas) → experiencias → calculadoras → herramientas → cómo funciona → qué puedes contar → identidad */}
-      <Rights />
-      {empty ? <FirstExperiences /> : <RecentExperiences {...recent} />}
       <CalculatorsPreview />
       <ToolsPreview />
+      <Rights />
+      {empty ? <FirstExperiences /> : recent.data?.length ? <RecentExperiences {...recent} /> :
+        recent.error ? <div className="page mt-10"><ErrorState error={recent.error} onRetry={recent.reload} /></div> : null}
       <HowItWorks />
-      <Categories />
+      {Boolean(recent.data?.length) && <Categories />}
       <Identity />
     </>
   );
@@ -49,18 +49,17 @@ function Hero() {
         <div className="min-w-0">
           <p className="mb-4 text-sm font-semibold uppercase tracking-wide text-white/70">Para trabajadores en Colombia</p>
           <h1 className="text-[2.5rem] font-bold leading-[2.875rem] tracking-[-0.01em] text-white sm:text-5xl lg:text-[4.25rem] lg:leading-[4.5rem]">
-            Conoce tus derechos laborales en Colombia.
+            ¿Te pagaron bien este mes?
           </h1>
           <p className="mt-6 max-w-[36rem] text-lg leading-8 text-white/80">
-            Guías claras basadas en la ley colombiana, experiencias reales de quienes trabajan en cada empresa — contadas con alias — y
-            calculadoras para revisar tu pago.
+            Ten a mano tu desprendible de nómina. Revisa tu salario y tus prestaciones en diez preguntas o compara directamente las cifras con nuestras calculadoras.
           </p>
           <div className="mt-8 flex flex-wrap gap-3 max-sm:flex-col max-sm:items-start">
-            <Link to="/derechos/" className="btn min-h-[52px] bg-white px-7 text-base text-onwhite-ink hover:bg-onwhite-tint">
-              Ver guías laborales
+            <Link to="/herramientas/diagnostico/" className="btn min-h-[52px] bg-white px-7 text-base text-onwhite-ink hover:bg-onwhite-tint">
+              Revisar mi pago
             </Link>
-            <Link to="/compartir/" className="btn min-h-[52px] border border-white/40 px-7 text-base text-white hover:border-white hover:bg-white/10">
-              Compartir experiencia
+            <Link to="/calculadoras/" className="btn min-h-[52px] border border-white/40 px-7 text-base text-white hover:border-white hover:bg-white/10">
+              Ver calculadoras
             </Link>
           </div>
           <form
@@ -85,55 +84,28 @@ function Hero() {
               <button type="submit" className="btn-primary min-h-[52px] px-7 text-base">Buscar</button>
             </div>
           </form>
-          <p className="mt-6 text-sm text-white/75">Compartes con un alias y sin crear cuenta. Tu nombre y tu correo nunca se publican.</p>
+          <p className="mt-6 text-sm text-white/75">El directorio incluye empresas sin relatos publicados. Puedes aportar tu experiencia desde su ficha.</p>
           <PromoVideoTeaser className="mt-6 xl:hidden" />
         </div>
-        <RedactionSpecimen />
+        <div className="min-w-0 xl:ml-6">
+          <PromoVideoTeaser className="mb-8 hidden xl:flex" />
+          <nav aria-label="Resolver una duda laboral" className="folio folio-stack min-w-0 p-5 text-ink sm:p-8">
+            <p className="text-sm font-semibold uppercase tracking-wide text-slate">¿Qué quieres comprobar?</p>
+            {[
+              ['/calculadoras/vigilantes/', 'Mi turno terminó en festivo', 'Separa las horas antes y después de medianoche.'],
+              ['/calculadoras/cesantias/', 'Quiero revisar mis cesantías', 'Distingue el saldo del fondo de los intereses de nómina.'],
+              ['/herramientas/cartas/solicitud-de-vacaciones/', 'Voy a pedir vacaciones', 'Prepara una solicitud con las fechas de salida y regreso.'],
+            ].map(([to, label, detail]) => (
+              <Link key={to} to={to} className="group mt-4 block border-t border-line pt-4">
+                <span className="font-serif text-xl font-semibold text-navy group-hover:underline">{label} <span aria-hidden="true">→</span></span>
+                <span className="mt-1 block text-sm text-slate">{detail}</span>
+              </Link>
+            ))}
+            <Link to="/derechos/" className="btn-link mt-6 inline-block">Ver guías laborales</Link>
+          </nav>
+        </div>
       </div>
     </section>
-  );
-}
-
-/** Ejemplo ilustrativo: un folio con los datos privados tapados. */
-function RedactionSpecimen() {
-  const bar = (w: string, delay: number) => (
-    <span className="redacted vl-redact" style={{ width: w, animationDelay: `${delay}ms` }} aria-hidden="true" />
-  );
-  return (
-    <figure className="relative isolate min-w-0 xl:ml-6">
-      <PromoVideoTeaser className="mb-8 hidden xl:flex" />
-      <div className="folio folio-stack min-w-0 p-4 sm:p-8">
-        <div className="flex items-baseline justify-between gap-4 border-b border-line pb-4 text-sm text-slate">
-          <span>Experiencia de ejemplo</span>
-          <span className="font-serif text-base italic text-ink">Folio 1</span>
-        </div>
-        <div className="folio-margin mt-5">
-          <dl className="grid grid-cols-[minmax(0,6rem)_minmax(0,1fr)] gap-x-3 gap-y-3 sm:gap-x-4 text-[0.9375rem] sm:grid-cols-[8rem_minmax(0,1fr)]">
-            <dt className="text-slate">Alias público</dt>
-            <dd className="min-w-0 break-words font-semibold">turno_de_noche</dd>
-            <dt className="text-slate">Correo</dt>
-            <dd className="min-w-0">{bar('11rem', 250)}<span className="sr-only">oculto</span></dd>
-            <dt className="text-slate">Nombre real</dt>
-            <dd>{bar('8rem', 380)}<span className="sr-only">no se pide</span></dd>
-            <dt className="text-slate">Cuenta interna</dt>
-            <dd>{bar('12rem', 510)}<span className="sr-only">oculta</span></dd>
-            <dt className="text-slate">Empresa</dt>
-            <dd className="min-w-0 break-words">Empresa de ejemplo</dd>
-            <dt className="text-slate">Periodo</dt>
-            <dd className="min-w-0 break-words">marzo de 2025</dd>
-            <dt className="text-slate">Tipo</dt>
-            <dd className="min-w-0 break-words">Experiencia mixta</dd>
-          </dl>
-          <p className="testimony mt-6 border-t border-dashed border-line pt-5">
-            Los pagos llegaban a tiempo y la capacitación fue buena. Lo difícil era que mi supervisor, {bar('5.5rem', 640)}
-            <span className="sr-only">nombre omitido</span>, cambiaba los turnos sin avisar.
-          </p>
-        </div>
-      </div>
-      <figcaption className="mt-5 max-w-[30rem] text-sm text-white/70">
-        Ejemplo ilustrativo. Se ve el alias, la empresa, el periodo y el relato; tu correo y tu cuenta, nunca.
-      </figcaption>
-    </figure>
   );
 }
 
@@ -175,7 +147,7 @@ function FirstExperiences() {
   return (
     <section className="page mt-20" aria-labelledby="primeras">
       <SectionHeading id="primeras" title="Sé de las primeras personas en contar">
-        TuVozLaboral está empezando. Cada experiencia ayuda a quien está pensando en trabajar en esa empresa, y lo bueno también cuenta.
+        Todavía no hay experiencias publicadas. Puedes aportar la tuya con un alias o sin crear una cuenta.
       </SectionHeading>
       <ul className="mt-8 grid gap-4 md:grid-cols-3">
         <li>
@@ -241,7 +213,7 @@ function Categories() {
   return (
     <section className="page mt-24" aria-labelledby="categorias">
       <SectionHeading id="categorias" title="Qué puedes contar en una experiencia">
-        Lo bueno y lo malo de trabajar en una empresa. Cada tema lleva a sus experiencias publicadas.
+        Lo bueno y lo malo de trabajar en una empresa. Filtra los relatos por tema. Algunas categorías pueden estar vacías.
       </SectionHeading>
       <div className="mt-8">
         {loading ? <Loading /> : error ? <ErrorState error={error} onRetry={reload} /> : (
@@ -267,7 +239,7 @@ function HowItWorks() {
   const steps = [
     { title: 'Lee la guía', text: 'Te explicamos tus derechos y lo que cambia en la ley, con la norma citada, su fuente oficial y la fecha de revisión.' },
     { title: 'Revisa tus cuentas', text: 'Las calculadoras te ayudan a comprobar tu nómina, tu prima, tus cesantías o tu liquidación, y te dicen cómo se calcula.' },
-    { title: 'Cuenta y aprende de otros', text: 'Lee lo que viven otras personas en su trabajo o comparte tu experiencia con un alias. La moderación la revisa antes de publicarla.' },
+    { title: 'Cuenta y aprende de otros', text: 'Comparte tu experiencia con un alias o sin crear una cuenta. La moderación la revisa antes de publicarla.' },
   ];
   return (
     <section className="mt-24 bg-mist" aria-labelledby="como-funciona">

@@ -28,7 +28,8 @@ html:has(.vl-inicio) body{margin:0}
 .vl-inicio-actions a:hover{text-decoration:underline}
 .vl-inicio-figure{align-self:center;margin:0;padding:clamp(1.2rem,4vw,2rem);border:1px solid var(--vl-intro-line);border-radius:.35rem;background:var(--vl-intro-paper);color:var(--vl-intro-ink)}
 .vl-inicio-figure p{margin:1rem 0 0;color:var(--vl-intro-muted)}
-.vl-inicio-figure figcaption{font-size:.87rem;text-transform:uppercase;letter-spacing:.035em;font-weight:700}
+.vl-inicio-figure a{color:var(--vl-intro-accent);text-decoration:underline;text-underline-offset:.15em}
+.vl-inicio-figure>strong{font-size:.87rem;text-transform:uppercase;letter-spacing:.035em;font-weight:700}
 .vl-inicio-figure dl{margin:1rem 0 0;padding:1rem 0 0;border-top:1px solid var(--vl-intro-line);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.65rem;overflow-wrap:anywhere}
 .vl-inicio-figure dt{color:var(--vl-intro-muted)}
 .vl-inicio-figure dd{margin:0;font-weight:650}

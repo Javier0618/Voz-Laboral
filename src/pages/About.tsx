@@ -10,15 +10,15 @@ import { publicPath } from '../lib/publicPath.mjs';
 const pillars = [
   {
     title: 'Guías laborales',
-    text: 'Nuestro centro. Explicamos tus derechos, las reformas y los cambios en el trabajo en lenguaje claro, con la norma citada, su fuente oficial y la fecha de revisión.',
+    text: 'Explicamos derechos laborales y reformas en Colombia. Consulta las fuentes y comprueba qué fecha corresponde a la publicación, la revisión o la última edición.',
     to: '/derechos',
     cta: 'Ver las guías',
   },
   {
     title: 'Experiencias',
-    text: 'Lo que cuentan quienes trabajan en cada empresa, con un alias. Complementan las guías con lo que pasa en la práctica.',
+    text: 'Puedes contar lo que viviste con un alias o sin crear una cuenta. El catálogo incluye empresas que todavía no tienen relatos publicados.',
     to: '/experiencias',
-    cta: 'Leer experiencias',
+    cta: 'Ir a experiencias',
   },
   {
     title: 'Calculadoras',
@@ -29,14 +29,14 @@ const pillars = [
 ];
 
 const editorial = [
-  { title: 'Fuente oficial en cada guía', text: 'Cada afirmación se apoya en la ley, un decreto o una sentencia, y la guía enlaza al texto oficial.' },
-  { title: 'Fecha de verificación visible', text: 'Cada guía muestra cuándo se revisó por última vez contra la norma. Las revisamos cuando cambia la ley.' },
-  { title: 'Misma estructura siempre', text: 'Qué dice la ley, cómo se aplica en la práctica, errores comunes, qué puedes hacer y lecturas relacionadas.' },
+  { title: 'Fuente oficial en cada guía', text: 'Abre las referencias al final de la guía. En una sentencia, comprueba los apartados de la decisión y las normas concretas a las que se aplican.' },
+  { title: 'Fecha de verificación visible', text: 'La fecha de verificación indica la revisión registrada. La última actualización puede corresponder a un ajuste editorial. La fecha de consulta de un enlace corresponde solo a esa referencia.' },
+  { title: 'Ejemplos y pasos prácticos', text: 'Los ejemplos ilustran cómo aplicar una regla. Revisa las fechas, los supuestos y los documentos que necesitas para contrastar tu caso.' },
   { title: 'Orientación, no asesoría', text: 'Las guías son información general. Para tu caso concreto, acude al Ministerio del Trabajo o a un profesional del derecho.' },
 ];
 
 const principles = [
-  { title: 'Información clara y verificable', text: 'Escribimos para quien trabaja, no para abogados, y citamos siempre de dónde sale cada dato. Si una norma cambia, la guía cambia.' },
+  { title: 'Información clara y verificable', text: 'Antes de aplicar un ejemplo, compara su periodo, salario base y tipo de contrato con los tuyos. Si algo no coincide, envíanos la referencia y la frase que debemos revisar.' },
   { title: 'Lo bueno y lo malo', text: 'Una empresa no es solo sus problemas. Publicamos experiencias buenas, malas y mixtas para que se vea el cuadro completo.' },
   { title: 'Sin puntuaciones ni rankings', text: 'No calificamos empresas con estrellas ni las ordenamos. Mostramos relatos y, cuando hay suficientes, cuántos hay por tema.' },
   { title: 'Tu identidad, protegida', text: 'Se publica con un alias o como «Persona sin cuenta». Nadie, tampoco las empresas, recibe tu correo ni tus datos de cuenta.' },
@@ -47,8 +47,8 @@ const states: ExperienceStatus[] = ['en_revision', 'publicada', 'requiere_ajuste
 
 const faqs = [
   {
-    q: '¿Quién escribe las guías?',
-    a: 'El equipo de TuVozLaboral, a partir del texto oficial de las normas. Cada guía cita sus fuentes y muestra la fecha de verificación. No son asesoría jurídica: para tu caso concreto, consulta al Ministerio del Trabajo o a un abogado.',
+    q: '¿Cómo compruebo una guía?',
+    a: 'Abre las fuentes que figuran al final. Compara la fecha de verificación con la de actualización. Si la verificación es anterior, puede haber cambios que esa revisión no cubra. Para tu caso concreto, consulta al Ministerio del Trabajo o a un abogado.',
   },
   {
     q: '¿Qué hago si una guía tiene un error o está desactualizada?',

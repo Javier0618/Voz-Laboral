@@ -345,7 +345,7 @@ function PorAnio({ r }: { r: ResultadoLiquidacion }) {
                 <th scope="row" className="py-2 pr-2 text-left font-semibold">
                   {f.anio}
                   <span className="block text-xs font-normal text-slate">
-                    {f.esUltimo ? 'En esta liquidación' : incluidas ? 'No consignadas: incluidas' : `Al fondo antes del 15 de febrero de ${f.anio + 1}`}
+                    {f.esUltimo ? 'En esta liquidación' : incluidas ? 'No consignadas: incluidas' : `Revisa la consignación de febrero de ${f.anio + 1}`}
                   </span>
                 </th>
                 <td className="py-2 pr-2 text-right tabular-nums">{f.dias}</td>

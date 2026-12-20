@@ -1,3 +1,4 @@
+import { plazoFondo, diaInhabil } from './ayudaLaboral.mjs';
 // «¿Mito o realidad?»: juego corto para aprender derechos laborales.
 // Cada respuesta sale de una guía publicada y cita su norma. Si cambia la
 // norma, se actualiza aquí y en la guía.
@@ -61,9 +62,9 @@ export const QUIZ: PreguntaQuiz[] = [
     guia: { slug: 'incapacidad-por-enfermedad', label: 'Incapacidad por enfermedad' },
   },
   {
-    afirmacion: 'Las cesantías te las tienen que consignar en el fondo antes del 14 de febrero.',
+    afirmacion: 'La regla general del artículo 99 de la Ley 50 establece la consignación antes del 15 de febrero del año siguiente.',
     realidad: true,
-    explicacion: 'El empleador consigna las cesantías del año en el fondo que elijas antes del 14 de febrero. Los intereses, del 12 %, te los paga directamente en enero.',
+    explicacion: plazoFondo + ' ' + diaInhabil,
     norma: 'Ley 50 de 1990, art. 99, y Ley 52 de 1975',
     guia: { slug: 'cesantias-e-intereses', label: 'Cesantías e intereses' },
   },

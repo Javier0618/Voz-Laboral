@@ -1,3 +1,5 @@
+import { plazoFondo, diaInhabil } from '../../lib/ayudaLaboral.mjs';
+import { AyudaLaboral } from '../../components/AyudaLaboral';
 import { useState } from 'react';
 import { calcularCesantias, type DatosCesantias, type ResultadoCesantias } from '../../lib/cesantias';
 import { ULTIMO_ANIO, valoresDe } from '../../lib/liquidacion';
@@ -35,8 +37,12 @@ export default function CesantiasPage() {
   return (
     <div className="page py-10">
       <PageHeader title="Calculadora de Cesantías e Intereses de Cesantías" sharePath="/calculadoras/cesantias/">
-        Calcula el valor que tu empleador debe consignar a tu fondo de cesantías antes del 14 de febrero y los intereses que te debe pagar en enero.
+        {plazoFondo} {diaInhabil}
       </PageHeader>
+      <p className="mt-4 max-w-prose text-sm leading-6 text-slate">
+        Esta estimación supone un contrato que continúa y pago anual de intereses. Si acordaste por escrito recibirlos cada mes,
+        comprueba los abonos de nómina antes de comparar. <a className="btn-link" href="#ejemplo-cesantias">Ver ejemplo y fuentes</a>
+      </p>
 
       <div className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
         <form onSubmit={calcular} className="min-w-0 space-y-6" aria-label="Datos para el cálculo de cesantías">
@@ -138,39 +144,39 @@ export default function CesantiasPage() {
                 </div>
 
                 <div className="rounded-lg bg-mist p-4 space-y-3">
-                  <div className="flex justify-between items-baseline gap-4">
-                    <div>
-                      <p className="font-semibold text-ink">Cesantías (Al Fondo)</p>
-                      <p className="text-xs text-slate">{resultado.fechaLimiteFondo}</p>
+                  <div>
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                      <p className="font-semibold text-ink">Cesantías al fondo</p>
+                      <span className="font-serif text-2xl font-semibold tabular-nums text-navy">{pesos(resultado.cesantias)}</span>
                     </div>
-                    <span className="font-serif text-2xl font-semibold tabular-nums text-navy">{pesos(resultado.cesantias)}</span>
+                    <p className="mt-2 text-sm leading-6 text-slate">{resultado.fechaLimiteFondo}</p>
                   </div>
 
-                  <div className="border-t border-line pt-3 flex justify-between items-baseline gap-4">
-                    <div>
-                      <p className="font-semibold text-ink">Intereses de cesantías (En nómina)</p>
-                      <p className="text-xs text-slate">{resultado.fechaLimiteIntereses}</p>
+                  <div className="border-t border-line pt-3">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                      <p className="font-semibold text-ink">Intereses en nómina</p>
+                      <span className="font-serif text-2xl font-semibold tabular-nums text-teal-strong">{pesos(resultado.interesesCesantias)}</span>
                     </div>
-                    <span className="font-serif text-2xl font-semibold tabular-nums text-teal-strong">{pesos(resultado.interesesCesantias)}</span>
+                    <p className="mt-2 text-sm leading-6 text-slate">{resultado.fechaLimiteIntereses}</p>
                   </div>
                 </div>
 
-                <div className="border-t-2 border-ink pt-4 flex items-baseline justify-between gap-4">
+                <dl className="border-t-2 border-ink pt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                   <dt className="font-serif text-xl">Suma de ambos conceptos</dt>
                   <dd className="font-serif text-3xl font-semibold tabular-nums">{pesos(resultado.total)}</dd>
-                </div>
+                </dl>
               </div>
 
               <div className="mt-6 space-y-3">
-                <p className="text-sm text-slate">Esta suma no es un solo pago: las cesantías se consignan al fondo y los intereses se pagan directamente al trabajador.</p>
-                <Alert tone="info" title="Sanción por no consignar a tiempo">
-                  Si el empleador no consigna las cesantías antes de la medianoche del 14 de febrero, la ley establece una indemnización moratoria
-                  de un día de salario por cada día de retardo (Ley 50 de 1990, art. 99).
+                <p className="text-sm text-slate">Compara el primer importe con el extracto del fondo y el segundo con tu nómina. Si recibes intereses mensuales, comprueba los abonos antes de interpretar el total.</p>
+                <Alert tone="info" title="Si no aparece la consignación">
+                  Pide el comprobante y verifica con el fondo cuándo se recibió. El artículo 99 contempla una indemnización por mora.
+                  Una diferencia entre la fecha de consignación y la de registro en el extracto no basta para concluir que hubo retraso.
                 </Alert>
                 <CalcSharePrompt
                   categoria="salario-y-pagos"
                   motivo="¿Tu empresa no te consignó las cesantías o no te pagó los intereses?"
-                  mensaje="Cuéntalo con un alias y alerta a otros trabajadores."
+                  mensaje="Si quieres, comparte tu experiencia. Evita publicar datos personales."
                 />
               </div>
             </div>
@@ -178,13 +184,14 @@ export default function CesantiasPage() {
             <div className="rounded-md bg-mist px-6 py-10 sm:px-8">
               <p className="font-serif text-2xl">Tu resultado aparecerá aquí</p>
               <p className="mt-2 max-w-prose text-slate">
-                Ingresa tu salario y días trabajados para conocer cuánto deben consignarte en el fondo y cuánto recibes en efectivo en enero.
+                Ingresa el salario y los días del periodo para estimar por separado las cesantías y los intereses anuales.
               </p>
             </div>
           )}
         </section>
       </div>
 
+      <div id="ejemplo-cesantias" className="scroll-mt-6"><AyudaLaboral path="/calculadoras/cesantias" /></div>
       <ComoSeCalcula>
         <p>
           Las cesantías equivalen a un mes de salario por cada año trabajado (art. 249 del CST). Sobre ellas, el empleador te debe intereses
@@ -199,12 +206,12 @@ export default function CesantiasPage() {
         </ul>
         <h3>Fechas</h3>
         <ul>
-          <li>Los intereses se te pagan directamente a más tardar el 31 de enero.</li>
-          <li>Las cesantías se consignan en tu fondo antes del 15 de febrero (art. 99 de la Ley 50 de 1990).</li>
+          <li>Con pago anual y contrato vigente, revisa los intereses en la nómina de enero del año siguiente.</li>
+          <li>{plazoFondo} (Ley 50 de 1990, art. 99.3). {diaInhabil}</li>
         </ul>
         <h3>Ejemplo</h3>
         <p>
-          Con una base de $2.000.000 (salario mínimo más auxilio de transporte de 2026) y el año completo: cesantías de $2.000.000 e
+          Con una base ilustrativa de $2.000.000 y el año completo, el resultado es de cesantías de $2.000.000 e
           intereses de $2.000.000 × 360 × 12 % ÷ 360 = $240.000.
         </p>
       </ComoSeCalcula>

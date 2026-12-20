@@ -9,7 +9,7 @@ import { seoPageFor } from './seoPages.mjs';
 // prerender o middleware en el hosting.
 
 const DEFAULT_DESCRIPTION =
-  'Guías claras sobre derechos laborales, reformas y cambios en el trabajo en Colombia, con fuentes oficiales. Además, experiencias de trabajadores y calculadoras de nómina.';
+  'Revisa tu nómina, estima prestaciones y prepara solicitudes con las calculadoras, los modelos de cartas y las guías laborales para trabajadores en Colombia.';
 
 const DEFAULT_TITLE = `${brand.name}: guías laborales para trabajadores en Colombia`;
 

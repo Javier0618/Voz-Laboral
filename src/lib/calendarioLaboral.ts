@@ -1,3 +1,4 @@
+import { plazoFondo, diaInhabil, alcancePensional } from './ayudaLaboral.mjs';
 // Calendario laboral: fechas de pago, festivos y cambios de norma de un año,
 // y su archivo .ics para agregarlas al calendario del celular. Funciones puras.
 import { festivos } from './festivos';
@@ -18,19 +19,19 @@ export type FechaLaboral = {
 const CAMBIOS: FechaLaboral[] = [
   {
     fecha: '2026-07-01', tipo: 'cambio', titulo: 'El recargo dominical y festivo sube al 90 %',
-    detalle: 'Cada hora trabajada en domingo o festivo se paga con un recargo del 90 % sobre la hora ordinaria.',
+    detalle: 'En el esquema gradual, el recargo por hora en el día de descanso obligatorio o festivo pasa al 90 %. El empleador puede aplicar el 100 % antes. El descanso se presume el domingo salvo pacto escrito de otro día.',
     norma: 'CST, art. 179, modificado por la Ley 2466 de 2025',
     enlace: { to: '/derechos/descanso-dominical-y-festivos', label: 'Trabajar domingos y festivos' },
   },
   {
-    fecha: '2027-04-01', tipo: 'cambio', titulo: 'Empieza el nuevo sistema pensional',
-    detalle: 'Entran a regir los artículos de la reforma pensional que la Corte Constitucional declaró ajustados a la Constitución.',
+    fecha: '2027-04-01', tipo: 'cambio', titulo: 'Fecha fijada por la Corte para parte de la reforma pensional',
+    detalle: alcancePensional,
     norma: 'Ley 2381 de 2024 y sentencia C-264 de 2026',
     enlace: { to: '/derechos/reforma-pensional-que-cambia', label: 'Reforma pensional: qué cambia' },
   },
   {
     fecha: '2027-07-01', tipo: 'cambio', titulo: 'El recargo dominical y festivo llega al 100 %',
-    detalle: 'Termina la subida gradual: cada hora en domingo o festivo se paga con un recargo del 100 %.',
+    detalle: 'El recargo por hora en el día de descanso obligatorio o festivo alcanza el 100 % sobre la hora ordinaria. El descanso se presume el domingo salvo pacto escrito de otro día.',
     norma: 'CST, art. 179, modificado por la Ley 2466 de 2025',
     enlace: { to: '/derechos/descanso-dominical-y-festivos', label: 'Trabajar domingos y festivos' },
   },
@@ -43,13 +44,13 @@ export function calendarioLaboral(anio: number): FechaLaboral[] {
   const a = String(anio);
   const pagos: FechaLaboral[] = [
     {
-      fecha: `${a}-01-31`, tipo: 'pago', titulo: 'Último día para pagarte los intereses de las cesantías',
-      detalle: 'El empleador te paga directamente el 12 % anual sobre las cesantías acumuladas a 31 de diciembre.',
-      norma: 'Ley 52 de 1975', enlace: { to: '/derechos/cesantias-e-intereses', label: 'Cesantías e intereses' },
+      fecha: `${a}-01-31`, tipo: 'pago', titulo: 'Revisa el pago anual de intereses de cesantías',
+      detalle: 'Revisa el pago anual durante enero. Si pactaste por escrito la mensualización, contrasta los pagos de cada mes.' + (anio >= 2027 ? ' En servicio doméstico revisa la fecha específica del 30 de enero.' : ''),
+      norma: 'Decreto 1072 de 2015, art. 2.2.1.3.4', enlace: { to: '/derechos/cesantias-e-intereses', label: 'Cesantías e intereses' },
     },
     {
-      fecha: `${a}-02-14`, tipo: 'pago', titulo: 'Último día para consignar tus cesantías',
-      detalle: 'Las cesantías del año anterior deben quedar consignadas en tu fondo antes del 14 de febrero.',
+      fecha: `${a}-02-14`, tipo: 'pago', titulo: 'Recordatorio para revisar el fondo de cesantías',
+      detalle: plazoFondo + ' ' + diaInhabil,
       norma: 'Ley 50 de 1990, art. 99', enlace: { to: '/calculadoras/cesantias', label: 'Calculadora de cesantías' },
     },
     {
@@ -78,6 +79,12 @@ export function calendarioLaboral(anio: number): FechaLaboral[] {
       norma: 'CST, art. 230', enlace: DOTACION,
     },
   ];
+  if (anio >= 2027) pagos.push({
+    fecha: `${a}-01-30`, tipo: 'pago', titulo: 'Intereses anuales en el servicio doméstico',
+    detalle: 'El Decreto 993 señala el 30 de enero para el pago directo de intereses anuales en este sector. Comprueba con anticipación la fecha de nómina.',
+    norma: 'Decreto 1072 de 2015, art. 2.2.9.10.1.4, literal d, añadido por el Decreto 993 de 2026',
+    enlace: { to: '/derechos/trabajo-domestico-derechos-colombia', label: 'Trabajo doméstico' },
+  });
   const dias: FechaLaboral[] = [...festivos(anio)].map(([fecha, nombre]) => ({
     fecha, tipo: 'festivo', titulo: `Festivo: ${nombre}`,
     detalle: 'Día de descanso obligatorio y pagado. Si lo trabajas, te deben el recargo dominical y festivo.',

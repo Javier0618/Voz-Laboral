@@ -125,12 +125,12 @@ export const seoPages = [
   {
     "path": "/empresas",
     "title": "Empresas y experiencias laborales en Colombia",
-    "description": "Explora empresas sobre las que se han publicado experiencias laborales en TuVozLaboral."
+    "description": "Busca una empresa por nombre, sigla o NIT y comprueba si tiene experiencias publicadas. También puedes sugerir una empresa."
   },
   {
     "path": "/experiencias",
     "title": "Experiencias de trabajadores en Colombia",
-    "description": "Lee experiencias laborales compartidas por trabajadores y conoce cómo se revisan antes de publicarse."
+    "description": "Consulta los relatos disponibles por empresa y tema, conoce cómo se moderan o comparte tu propia experiencia laboral."
   },
   {
     "path": "/compartir",
@@ -149,7 +149,7 @@ export const calculatorSeoPages = [
   {
     "path": "/calculadoras/cesantias",
     "title": "Calculadora de cesantías e intereses en Colombia",
-    "description": "Estima tus cesantías e intereses en Colombia con el salario y los días trabajados. Consulta cómo se calcula cada valor y los plazos de pago."
+    "description": "Calcula cesantías e intereses anuales. La regla general exige consignar antes del 15 de febrero del año siguiente. Consulta el criterio para días inhábiles."
   },
   {
     "path": "/calculadoras/salario-neto",

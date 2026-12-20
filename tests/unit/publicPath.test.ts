@@ -44,7 +44,7 @@ describe('prerender', () => {
     }, 'https://tuvozlaboral.com');
     expect(html).toContain('href="/derechos/prima-de-servicios/"');
     expect(html).toContain('href="/calculadoras/prima/"');
-    expect(html).toContain('Verificada contra la fuente oficial: <time datetime="2026-10-27">27 de octubre de 2026</time>');
+    expect(html).toContain('Última verificación registrada: <time datetime="2026-10-27">27 de octubre de 2026</time>');
     expect(html).toContain('"item":"https://tuvozlaboral.com/derechos/"');
   });
 

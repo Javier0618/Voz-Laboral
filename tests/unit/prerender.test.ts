@@ -26,7 +26,7 @@ describe('HTML inicial de cada guía', () => {
     }, 'https://tuvozlaboral.com');
     expect(h).toContain('"datePublished":"2026-12-03T15:00:00Z"');
     expect(h).toContain('Publicación: <time');
-    expect(h).not.toContain('Verificada contra la fuente oficial');
+    expect(h).not.toContain('Última verificación registrada');
   });
   it('mantiene la web intacta: el mismo contenedor y los mismos scripts', () => {
     expect(html).toContain('<div id="root"><main');

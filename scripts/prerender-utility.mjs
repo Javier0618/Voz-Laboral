@@ -43,4 +43,13 @@ Son relatos de trabajadores sobre situaciones concretas, como el pago, los turno
 Quita filtros o busca por otro tema. Que no haya resultados no significa que no existan casos parecidos. Para buscar una empresa concreta, usa el [catálogo de empresas](/empresas/). Para entender los derechos o las opciones frente a una situación, consulta las [guías laborales](/derechos/).
 
 Si quieres aportar un relato propio, puedes [compartir tu experiencia](/compartir/). Describe lo que viviste de primera mano y evita incluir nombres, números de documento u otros datos que identifiquen a terceros.`],
+  ['/como-funciona', `## Cómo comprobar una guía
+
+Comprueba la fecha de publicación, la última edición y la verificación registrada si aparece. Editar el texto o consultar un enlace no implica haber revisado toda la guía. Abre las fuentes y busca el artículo o el apartado de la decisión que corresponde a tu situación.
+
+## Cómo informar de una corrección
+
+Usa el correo de contacto del sitio. Indica la dirección de la guía, la frase que quieres revisar y el enlace a la fuente oficial. Evita adjuntar documentos con datos personales.
+
+Puedes [consultar una guía](/derechos/) o [elegir una calculadora](/calculadoras/). Si compartes tu experiencia, la moderación comprueba las reglas de publicación. Una empresa puede figurar en el directorio aunque todavía no tenga relatos.`],
 ]);

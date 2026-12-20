@@ -3,6 +3,8 @@
 // Cada regla cita su norma; los valores de referencia están verificados en el
 // texto oficial (ver VALORES_2026).
 
+import { diaInhabil, plazoFondo } from './ayudaLaboral.mjs';
+
 export const VALORES_2026 = {
   anio: 2026,
   salarioMinimo: 1_750_905, // Decreto 1469 de 2025 (suspensión levantada por el Consejo de Estado el 9/07/2026)
@@ -225,9 +227,9 @@ export function calcularLiquidacion(d: DatosLiquidacion): ResultadoLiquidacion {
     const detalle = anteriores.map((f) => `${f.anio}: ${pesos(f.cesantias)}`).join('; ');
     conceptos.push({ clave: 'cesantias_anteriores', nombre: 'Cesantías de años anteriores no consignadas', valor: anteriores.reduce((s, f) => s + f.cesantias, 0), detalle, norma: 'Ley 50 de 1990, art. 99, num. 4' });
     conceptos.push({ clave: 'intereses_anteriores', nombre: 'Intereses de las cesantías de años anteriores', valor: anteriores.reduce((s, f) => s + f.intereses, 0), detalle: anteriores.map((f) => `${f.anio}: ${pesos(f.intereses)}`).join('; '), norma: 'Ley 50 de 1990, art. 99, num. 4' });
-    avisos.push('Si tu empleador no consignó las cesantías antes del 15 de febrero del año siguiente, también debe pagarte un día de salario por cada día de retraso (Ley 50 de 1990, art. 99, num. 3). Esa sanción no se calcula aquí: la decide un juez.');
+    avisos.push(`${plazoFondo} ${diaInhabil} La Ley 50 de 1990 (art. 99, num. 3) contempla un día de salario por cada día de retraso. La calculadora no incluye esa sanción. Su procedencia requiere valorar el caso.`);
   } else if (anteriores.length) {
-    avisos.push(`Las cesantías de ${anteriores.map((f) => f.anio).join(' y ')} debieron consignarse en tu fondo antes del 15 de febrero del año siguiente, por eso no se suman. Revisa tu extracto: si no aparecen, marca la opción para incluirlas.`);
+    avisos.push(`${plazoFondo} ${diaInhabil} Esta cuenta excluye las cesantías de ${anteriores.map((f) => f.anio).join(' y ')}. Si el contrato termina con saldos pendientes de consignar, marca la opción para incluirlos. Revisa si ya recibiste intereses.`);
   }
   const primasAnteriores = porAnio.reduce((s, f) => s + f.primaAnterior, 0);
   if (primasAnteriores > 0 && d.incluirPrimasAnteriores) {

@@ -1,3 +1,4 @@
+import { AyudaLaboral } from '../components/AyudaLaboral';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
@@ -70,9 +71,10 @@ export default function Share() {
   return (
     <div className="page py-10">
       <PageHeader title="Compartir una experiencia">
-        Buena, mala o mixta: cuenta cómo es trabajar en una empresa. Se publica con un alias después de una revisión. Si quieres saber
+        Cuenta lo que viviste sin incluir datos que identifiquen a terceros. Si se aprueba, aparecerá con tu alias o como «Persona sin cuenta». Si quieres saber
         antes qué dice la ley sobre lo que viviste, revisa las <Link to="/derechos/" className="btn-link">guías laborales</Link>.
       </PageHeader>
+      {!sent && <AyudaLaboral path="/compartir" />}
       <div className="mt-8">
         {!session ? (
           <>

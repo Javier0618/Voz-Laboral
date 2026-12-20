@@ -1,3 +1,4 @@
+import { plazoFondo, diaInhabil } from './ayudaLaboral.mjs';
 // Motor de cálculo de Cesantías e Intereses de Cesantías en Colombia.
 // Ley 50 de 1990 y Ley 52 de 1975.
 import { VALORES_2026 } from './liquidacion';
@@ -48,8 +49,8 @@ export function calcularCesantias(d: DatosCesantias, v: { salarioMinimo: number;
     cesantias,
     interesesCesantias,
     total,
-    fechaLimiteFondo: '14 de febrero (consignación al Fondo de Cesantías)',
-    fechaLimiteIntereses: '31 de enero (pago directo al trabajador en nómina)',
+    fechaLimiteFondo: plazoFondo + ' ' + diaInhabil,
+    fechaLimiteIntereses: 'Pago anual directo al trabajador en enero del año siguiente',
     avisos,
   };
 }

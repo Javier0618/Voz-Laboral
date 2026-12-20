@@ -1,3 +1,4 @@
+import { plazoFondo, diaInhabil } from './ayudaLaboral.mjs';
 // «¿Me están pagando bien?»: diagnóstico rápido con preguntas de sí o no.
 // No guarda respuestas. Cada punto lleva a la guía, la calculadora y la carta
 // que sirven para resolverlo. Cifras de 2026 (Decretos 1469 y 1470 de 2025).
@@ -51,10 +52,10 @@ export const DIAGNOSTICO: PreguntaDiagnostico[] = [
   },
   {
     id: 'cesantias',
-    pregunta: '¿Te consignaron las cesantías del año pasado en tu fondo antes del 14 de febrero?',
+    pregunta: '¿Puedes confirmar la consignación de las cesantías del año pasado en el plazo aplicable?',
     puedeNoAplicar: true,
-    ayuda: 'Puedes verlo en la aplicación o la página de tu fondo de cesantías.',
-    siNo: 'Las cesantías deben quedar consignadas antes del 14 de febrero, y los intereses se pagan en enero.',
+    ayuda: plazoFondo + ' ' + diaInhabil + ' Elige «No aplica» si aún no ha vencido el plazo.',
+    siNo: 'Solicita el comprobante a tu empleador y contrasta la fecha con el fondo. Verifica los intereses por separado en tu nómina.',
     enlaces: [
       { to: '/derechos/cesantias-e-intereses', label: 'Cesantías e intereses' },
       { to: '/herramientas/cartas/derecho-de-peticion', label: 'Carta para reclamar las cesantías' },

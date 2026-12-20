@@ -24,11 +24,12 @@ function renderAt(path: string) {
 }
 
 describe('aplicación sin configurar', () => {
-  it('la portada muestra el aviso de configuración y marca el ejemplo como ilustrativo', async () => {
+  it('la portada muestra el aviso de configuración y ofrece revisar el pago sin testimonios de ejemplo', async () => {
     renderAt('/');
-    expect(screen.getByRole('heading', { level: 1, name: /Conoce tus derechos laborales/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /Te pagaron bien este mes/ })).toBeInTheDocument();
     expect(screen.getByText('Falta conectar la base de datos')).toBeInTheDocument();
-    expect(screen.getByText(/Ejemplo ilustrativo/)).toBeInTheDocument();
+    expect(screen.queryByText(/Experiencia de ejemplo|Ejemplo ilustrativo/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Revisar mi pago' })).toHaveAttribute('href', '/herramientas/diagnostico/');
     expect(screen.getByRole('search')).toBeInTheDocument();
   });
 

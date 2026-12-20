@@ -1,3 +1,4 @@
+import { AyudaLaboral } from '../../components/AyudaLaboral';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { brand } from '../../config/brand';
@@ -125,6 +126,7 @@ export function CartaPage() {
       <p className="text-sm print:hidden"><Link to="/herramientas/cartas/" className="btn-link">Cartas y documentos</Link></p>
       <div className="print:hidden">
         <PageHeader title={carta.title}>{carta.description}</PageHeader>
+        <AyudaLaboral path={`/herramientas/cartas/${carta.slug}`} />
       </div>
 
       <div className="mt-8 grid min-w-0 gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">

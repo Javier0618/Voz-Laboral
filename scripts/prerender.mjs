@@ -5,6 +5,7 @@
 
 import { publicPath } from '../src/lib/publicPath.mjs';
 import { homeCriticalCss } from './prerender-home.mjs';
+import { ayudas, etiquetaVerificacion } from '../src/lib/ayudaLaboral.mjs';
 import { utilityContent } from './prerender-utility.mjs';
 
 const MARCA = 'TuVozLaboral';
@@ -119,12 +120,37 @@ function fechasGuia(g) {
     partes.push('Publicación: <time datetime="' + attr(g.published_at) + '">' + text(fecha(g.published_at)) + '</time>');
   }
   if (g.content_kind !== 'informativa' && g.last_verified_at && fecha(g.last_verified_at)) {
-    partes.push('Verificada contra la fuente oficial: <time datetime="' + attr(String(g.last_verified_at).slice(0, 10)) + '">' + text(fecha(g.last_verified_at)) + '</time>');
+    partes.push(etiquetaVerificacion(g) + ': <time datetime="' + attr(String(g.last_verified_at).slice(0, 10)) + '">' + text(fecha(g.last_verified_at)) + '</time>');
   }
   if (g.updated_at && fecha(g.updated_at)) {
     partes.push('Última actualización: <time datetime="' + attr(String(g.updated_at).slice(0, 10)) + '">' + text(fecha(g.updated_at)) + '</time>');
   }
   return partes.length ? '<p>' + partes.join(' · ') + '</p>' : '';
+}
+
+function fuentesGuia(g) {
+  const items = (g.legal_resource_sources ?? []).filter((s) => {
+    try {
+      const url = new URL(s.url);
+      return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password && s.label?.trim();
+    } catch { return false; }
+  }).map((s) => {
+    const consulta = fecha(s.accessed_at);
+    return '<li><a href="' + attr(s.url) + '" rel="noopener noreferrer">' + text(s.label) + '</a> · '
+      + text(s.publisher) + (consulta ? ' · Consulta registrada el ' + text(consulta) : '') + '</li>';
+  });
+  const heading = g.content_kind === 'informativa' ? 'Fuentes y referencias' : 'Fuentes oficiales';
+  return items.length ? '<section id="fuentes"><h2>' + heading + '</h2><ol>' + items.join('') + '</ol></section>' : '';
+}
+
+function ayudaInicial(path) {
+  const ayuda = ayudas[path.replace(/\/$/, '')];
+  if (!ayuda) return '';
+  const links = ayuda.enlaces.map(([label, url]) =>
+    '<li><a href="' + attr(url) + '">' + text(label) + '</a></li>');
+  return '<section><h2>' + text(ayuda.titulo) + '</h2>'
+    + ayuda.textos.map((p) => '<p>' + text(p) + '</p>').join('')
+    + '<ul>' + links.join('') + '</ul></section>';
 }
 
 function initialArticle(g) {
@@ -133,6 +159,7 @@ function initialArticle(g) {
     + '<p>' + text(g.summary) + '</p>'
     + fechasGuia(g)
     + renderContent(g.content)
+    + fuentesGuia(g)
     + '</article></main>';
 }
 
@@ -231,6 +258,7 @@ export function htmlDeCalculadora(template, info, site) {
   return html.replace('<div id="root"></div>',
     '<div id="root"><main class="page py-10"><h1>'
     + text(info.title) + '</h1><p>' + text(info.description) + '</p>'
+    + ayudaInicial(info.path)
     + renderContent(utilityContent.get(info.path.replace(/\/$/, '')) ?? '')
     + nav + '</main></div>');
 }
@@ -262,15 +290,19 @@ export function htmlDeInicio(template, links, site) {
       <section class="vl-inicio-dark" aria-labelledby="vl-inicio-titulo"><div class="vl-inicio-inner vl-inicio-hero">
         <div>
           <p class="vl-inicio-eyebrow">Para trabajadores en Colombia</p>
-          <h1 id="vl-inicio-titulo">Conoce tus derechos laborales en Colombia.</h1>
-          <p class="vl-inicio-lead">Guías claras basadas en la ley colombiana, experiencias reales de quienes trabajan en cada empresa — contadas con alias — y calculadoras para revisar tu pago.</p>
-          <div class="vl-inicio-actions"><a href="/derechos/">Ver guías laborales</a><a href="/compartir/">Compartir experiencia</a></div>
+          <h1 id="vl-inicio-titulo">¿Te pagaron bien este mes?</h1>
+          <p class="vl-inicio-lead">Ten a mano tu desprendible de nómina. Revisa tu salario y tus prestaciones en diez preguntas o compara directamente las cifras con nuestras calculadoras.</p>
+          <div class="vl-inicio-actions"><a href="/herramientas/diagnostico/">Revisar mi pago</a><a href="/calculadoras/">Ver calculadoras</a></div>
         </div>
-        <figure class="vl-inicio-figure">
-          <figcaption>Experiencia de ejemplo · Folio 1</figcaption>
-          <dl><dt>Alias público</dt><dd>turno_de_noche</dd><dt>Empresa</dt><dd>Empresa de ejemplo</dd><dt>Tipo</dt><dd>Experiencia mixta</dd></dl>
-          <p>Las experiencias se comparten con un alias, no con tu nombre real.</p>
-        </figure>
+        <nav class="vl-inicio-figure" aria-label="Resolver una duda laboral">
+          <strong>¿Qué quieres comprobar?</strong>
+          <dl>
+            <dt><a href="/calculadoras/vigilantes/">Turnos</a></dt><dd>Separa las horas antes y después de medianoche.</dd>
+            <dt><a href="/calculadoras/cesantias/">Cesantías</a></dt><dd>Compara el extracto del fondo y la nómina.</dd>
+            <dt><a href="/herramientas/cartas/solicitud-de-vacaciones/">Vacaciones</a></dt><dd>Prepara tu solicitud con las fechas de salida y regreso.</dd>
+          </dl>
+          <a href="/derechos/">Ver guías laborales</a>
+        </nav>
       </div></section>
       <div class="vl-inicio-inner vl-inicio-link-section">` +
       directory('Secciones y herramientas', otherLinks) + directory('Guías laborales', guideLinks) +

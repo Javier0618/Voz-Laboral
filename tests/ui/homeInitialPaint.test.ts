@@ -29,7 +29,7 @@ function withoutApp(links = [guide, calculator]) {
 describe('Primera vista de la portada sin JavaScript', () => {
   it('pinta el encabezado y el hero de marca con CSS crítico del HTML', () => {
     withoutApp();
-    const heading = queries.getByRole(document.body, 'heading', { level: 1, name: 'Conoce tus derechos laborales en Colombia.' });
+    const heading = queries.getByRole(document.body, 'heading', { level: 1, name: '¿Te pagaron bien este mes?' });
     const header = queries.getByRole(document.body, 'banner');
     expect(queries.getByRole(header, 'link', { name: 'TuVozLaboral, inicio' }).getAttribute('href')).toBe('/');
     expect(getComputedStyle(heading).color).toBe('rgb(255, 255, 255)');

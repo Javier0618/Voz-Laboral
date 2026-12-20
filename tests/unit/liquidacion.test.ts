@@ -162,7 +162,9 @@ describe('liquidación año por año con el salario mínimo de cada año', () =>
     expect(valor(r, 'intereses')).toBe(166_667);
     expect(valor(r, 'prima')).toBe(666_667); // 2.000.000 × 120 ÷ 360
     expect(valor(r, 'cesantias_anteriores')).toBeUndefined();
-    expect(r.avisos.join(' ')).toMatch(/2024 y 2025 debieron consignarse/);
+    expect(r.avisos.join(' ')).toContain('excluye las cesantías de 2024 y 2025');
+    expect(r.avisos.join(' ')).toContain('siguiente día hábil');
+    expect(r.avisos.join(' ')).toContain('saldos pendientes de consignar');
     // Vacaciones de todo el contrato con el último salario (CST, art. 189): 826 días → 34,4167 días hábiles.
     expect(valor(r, 'vacaciones')).toBe(Math.round((1_750_905 * ((826 * 15) / 360)) / 30));
   });
