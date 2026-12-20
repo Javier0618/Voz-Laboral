@@ -1,7 +1,7 @@
 // Índice de guías: orden, filtros y agrupación editorial.
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../src/lib/supabase', () => ({ isConfigured: true, supabase: {}, requireClient: () => ({}) }));
@@ -25,11 +25,24 @@ vi.mock('../../src/lib/api', () => ({
     { resource_id: 'jornada-horas-extra-y-recargos', published_at: null, views: 2 },
   ]),
   listCategories: () => Promise.resolve([]),
-  getLegalResource: () => Promise.resolve(null),
-  registerGuideView: () => Promise.resolve(),
+  listPublishedGuideSlugs: () => Promise.resolve([{ slug: 'ejemplo' }]),
+  listExperiences: () => Promise.resolve([]),
+  getLegalResource: (slug: string) => Promise.resolve(guia(slug, 'Guía de prueba', null)),
+  registerGuideView: vi.fn().mockResolvedValue(undefined),
 }));
 
-import Rights from '../../src/pages/Rights';
+import Rights, { RightsArticle } from '../../src/pages/Rights';
+import { registerGuideView } from '../../src/lib/api';
+
+it('permite leer la guía cuando falla el contador de visitas', async () => {
+  vi.mocked(registerGuideView).mockRejectedValueOnce(new Error('Contador bloqueado'));
+  render(<MemoryRouter initialEntries={['/derechos/ejemplo/']}><Routes>
+    <Route path="/derechos/:slug/" element={<RightsArticle />} />
+  </Routes></MemoryRouter>);
+  expect(await screen.findByRole('heading', { name: 'Guía de prueba', level: 1 })).toBeVisible();
+  expect(registerGuideView).toHaveBeenCalledTimes(1);
+  expect(registerGuideView).toHaveBeenCalledWith('ejemplo');
+});
 
 describe('índice de guías', () => {
   it('agrupa por temas editoriales con reformas primero y salario después de colectivos', async () => {

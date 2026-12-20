@@ -586,8 +586,9 @@ function countViewOncePerDay(slug: string) {
     const key = `vl-guide-view:${slug}:${todayLocal()}`;
     if (sessionStorage.getItem(key)) return;
     sessionStorage.setItem(key, '1');
-    void registerGuideView(slug);
   } catch {
-    void registerGuideView(slug);
+    // El almacenamiento puede estar bloqueado. Intentar el registro una sola vez.
   }
+  // La lectura no depende del contador y no se reintenta un envío incierto.
+  void registerGuideView(slug).catch(() => undefined);
 }
